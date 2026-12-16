@@ -1,0 +1,18 @@
+[Unit]
+Description=BUMIAYUVPN Telegram Bot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/bumiayuvpn/application
+EnvironmentFile=/etc/bumiayuvpn/bumiayuvpn.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/bumiayuvpn/venv/bin/python /opt/bumiayuvpn/application/bot.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
