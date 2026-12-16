@@ -49,6 +49,9 @@ def migrate(conn: sqlite3.Connection) -> None:
 
 
 def main() -> None:
+    # Create the base schema first, then add fields required by newer code.
+    import database
+    database.init_db()
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=30)
     try:
