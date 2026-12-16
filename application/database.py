@@ -29,12 +29,13 @@ def init_db():
             uuid TEXT, quota_bytes INTEGER DEFAULT 0, used_bytes INTEGER DEFAULT 0,
             expires_at TEXT, status TEXT DEFAULT 'pending',
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            stats_up INTEGER DEFAULT 0, stats_down INTEGER DEFAULT 0, password TEXT,
+            stats_up INTEGER DEFAULT 0, stats_down INTEGER DEFAULT 0, stats_epoch TEXT, password TEXT,
             FOREIGN KEY (telegram_id) REFERENCES users(telegram_id)
         )""")
         columns = {row["name"] for row in db.execute("PRAGMA table_info(accounts)")}
         for name, definition in (("stats_up", "INTEGER DEFAULT 0"),
                                  ("stats_down", "INTEGER DEFAULT 0"),
+                                 ("stats_epoch", "TEXT"),
                                  ("password", "TEXT")):
             if name not in columns:
                 db.execute(f"ALTER TABLE accounts ADD COLUMN {name} {definition}")
