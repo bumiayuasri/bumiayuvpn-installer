@@ -12,6 +12,10 @@ API = os.getenv("XRAY_API", "127.0.0.1:10085")
 CONFIG = Path(os.getenv("XRAY_CONFIG", "/etc/xray/config.json"))
 DOMAIN_FILE = Path(os.getenv("XRAY_DOMAIN_FILE", "/etc/xray/domain"))
 
+class ProvisioningUncertainError(RuntimeError):
+    """Account creation may have left credentials in Xray; keep capacity reserved."""
+
+
 PROTOCOLS = {
     "vless": {"tags": ["vless-ws-tls", "vless-ws-nontls", "vless-grpc"], "client_type": "id"},
     "vmess": {"tags": ["vmess-ws-tls", "vmess-ws-nontls", "vmess-grpc"], "client_type": "id"},
@@ -143,23 +147,22 @@ def create_account(protocol, username):
                 try:
                     run_api(["rmu", f"--server={API}", f"-tag={tag}", email])
                 except Exception as exc:
-                    # "not found" is safe only when the follow-up lookup confirms
-                    # the account is absent from that inbound.
-                    try:
-                        data = json.loads(run_api([
-                            "inbounduser", f"--server={API}",
-                            f"-tag={tag}", f"-email={email}"
-                        ]) or "{}")
-                        remains = any(
-                            user.get("email") == email
-                            for user in data.get("users", [])
-                        )
-                        if remains:
-                            rollback_errors.append(f"{tag}: {exc}")
-                    except Exception as verify_exc:
-                        rollback_errors.append(f"{tag}: verify failed: {verify_exc}")
+                    if "not found" not in str(exc).lower():
+                        rollback_errors.append(f"{tag}: {exc}")
+                # Even a successful delete command needs server-side verification.
+                try:
+                    data = json.loads(run_api([
+                        "inbounduser", f"--server={API}",
+                        f"-tag={tag}", f"-email={email}"
+                    ]) or "{}")
+                    if any(user.get("email") == email for user in data.get("users", [])):
+                        rollback_errors.append(f"{tag}: credential remains online")
+                except Exception as verify_exc:
+                    rollback_errors.append(f"{tag}: verification failed: {verify_exc}")
         if rollback_errors:
-            raise RuntimeError("Provision failed; rollback incomplete: " + "; ".join(rollback_errors))
+            raise ProvisioningUncertainError(
+                "Provision failed; cleanup not verified: " + "; ".join(rollback_errors)
+            ) from None
         raise
     finally:
         try:
