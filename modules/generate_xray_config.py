@@ -62,7 +62,8 @@ config = {
                "system": {"statsInboundUplink": True, "statsInboundDownlink": True}},
     "routing": {"rules": [{"type": "field", "inboundTag": ["api"], "outboundTag": "api"}]},
     "inbounds": inbounds,
-    "outbounds": [{"tag": "direct", "protocol": "freedom"},
+    "outbounds": [{"tag": "api", "protocol": "freedom"},
+                  {"tag": "direct", "protocol": "freedom"},
                   {"tag": "blocked", "protocol": "blackhole"}]
 }
 
