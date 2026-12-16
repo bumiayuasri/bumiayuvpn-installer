@@ -5,36 +5,46 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT_DIR/modules/common.sh"
 bmy_require_root
 bmy_require_debian12
+bmy_require_command file
+bmy_require_command ss
 
-# The exact HC-only AMD64 binary and its upstream installer were inspected
-# from the user's supplied archive. The binary itself must be present at
-# assets/slowdns before this module can install it.
+# The HC-only binary is supplied in the archive and must be committed at this
+# exact path. No external/unverified binary is downloaded.
 BINARY="$ROOT_DIR/assets/slowdns"
-UPSTREAM_INSTALLER="$ROOT_DIR/modules/slowdns-upstream-install.sh"
+[[ -s "$BINARY" ]] || bmy_fail "Missing assets/slowdns. Upload the inspected HC-only AMD64 binary before installing."
+file "$BINARY" | grep -q 'ELF 64-bit.*x86-64' || bmy_fail "assets/slowdns is not a Linux AMD64 executable."
 
-[[ -s "$BINARY" ]] || bmy_fail "Missing assets/slowdns. The binary must be committed or supplied before installing SlowDNS."
-[[ -s "$UPSTREAM_INSTALLER" ]] || bmy_fail "Missing modules/slowdns-upstream-install.sh."
-file "$BINARY" | grep -q 'ELF 64-bit.*x86-64' || bmy_fail "SlowDNS binary is not Linux AMD64."
+: "${SLOWDNS_HOST:?Set SLOWDNS_HOST (Host field)}"
+: "${SLOWDNS_NS_HC:?Set SLOWDNS_NS_HC (HTTP Custom nameserver)}"
+: "${SLOWDNS_DNS_PORT:=53}"
+: "${SLOWDNS_UPSTREAM:=127.0.0.1:22}"
+: "${SLOWDNS_LISTENER_IP:=auto}"
 
-install -d -m 0700 /opt/bumiayuvpn/slowdns
-install -m 0755 "$BINARY" /opt/bumiayuvpn/slowdns/slowdns
-install -m 0755 "$UPSTREAM_INSTALLER" /opt/bumiayuvpn/slowdns/install.sh
+bmy_valid_domain "$SLOWDNS_HOST" || bmy_fail "Invalid SLOWDNS_HOST."
+bmy_valid_domain "$SLOWDNS_NS_HC" || bmy_fail "Invalid SLOWDNS_NS_HC."
+[[ "$SLOWDNS_DNS_PORT" =~ ^[0-9]{1,5}$ ]] && ((10#$SLOWDNS_DNS_PORT > 0 && 10#$SLOWDNS_DNS_PORT <= 65535)) || bmy_fail "Invalid SLOWDNS_DNS_PORT."
+[[ "$SLOWDNS_UPSTREAM" =~ ^(127\.0\.0\.1|localhost):[0-9]{1,5}$ ]] || bmy_fail "SLOWDNS_UPSTREAM must be a local SSH endpoint."
 
-# Preserve existing key/config state if the service was already installed.
-# The upstream installer validates ownership, service identity, UDP listeners,
-# address binding and scoped NOTRACK hooks before it writes or restarts.
-if [[ -f /opt/bumiayuvpn/slowdns/slowdns.env ]]; then
-  exec bash /opt/bumiayuvpn/slowdns/install.sh install
-fi
+# The inspected upstream installer checks the selected address, listener
+# collisions, service identity, key-pair integrity and scoped NOTRACK rules.
+# We keep its per-folder service/key layout in a private application directory.
+WORK_DIR=/opt/bumiayuvpn/slowdns
+install -d -o root -g root -m 0700 "$WORK_DIR"
+install -o root -g root -m 0755 "$BINARY" "$WORK_DIR/slowdns"
 
-cat <<'MSG'
-SlowDNS binary and installer are staged.
-The first-time configuration is interactive. Run:
-  bash /opt/bumiayuvpn/slowdns/install.sh install
+# Use the bundled standalone installer when it is available. It is separate
+# from this wrapper so its systemd ExecStartPre/ExecStopPost hooks stay stable.
+UPSTREAM="$ROOT_DIR/assets/slowdns-install.sh"
+[[ -s "$UPSTREAM" ]] || bmy_fail "Missing assets/slowdns-install.sh (reviewed upstream installer)."
 
-Choose UDP 53, enter the SlowDNS domain, and use 127.0.0.1:22
-as the SSH upstream when SSH listens locally on port 22.
-The installer generates server.key and server.pub and creates slowdns.service.
-Do not enable public account creation until the service and HTTP Custom client
-have been verified.
-MSG
+install -o root -g root -m 0755 "$UPSTREAM" "$WORK_DIR/install.sh"
+
+export SLOWDNS_LISTENER_IP SLOWDNS_DNS_PORT SLOWDNS_NS_HC SLOWDNS_UPSTREAM
+cd "$WORK_DIR"
+bash ./install.sh install
+[[ -s "$WORK_DIR/server.pub" ]] || bmy_fail "SlowDNS public key was not created."
+install -d -m 0700 /etc/bumiayuvpn/slowdns
+install -m 0600 "$WORK_DIR/server.key" /etc/bumiayuvpn/slowdns/server.key
+install -m 0644 "$WORK_DIR/server.pub" /etc/bumiayuvpn/slowdns/server.pub
+bmy_info "SlowDNS installed. Host: $SLOWDNS_HOST; NS HC: $SLOWDNS_NS_HC"
+bmy_info "Public key: /etc/bumiayuvpn/slowdns/server.pub"
