@@ -46,3 +46,12 @@ A deeper inspection found an important schema/API mismatch that must be fixed be
 These are functional defects, not just portability details. The modules must be reconciled and tested together before they are published as a runnable application.
 
 The staging Python syntax compilation only verifies syntax. It does not verify imports, database compatibility, Telegram handlers, provisioning, or service operation.
+
+
+## Follow-up integration correction committed
+
+The repository's current `application/database.py` now includes `password`, `stats_up`, and `stats_down` fields and its `activate_account` function accepts and persists the optional password value expected by the corrected account manager.
+
+The current `application/account_manager.py` imports `os`, uses the shared database activation helper, and retains a pending capacity reservation if server-side cleanup fails.
+
+This addresses the specific schema/API mismatch identified above. It does not resolve the remaining portability, Xray provisioning, SlowDNS deployment, or end-to-end runtime validation items.
