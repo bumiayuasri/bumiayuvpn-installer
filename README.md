@@ -8,7 +8,7 @@ Independent VPN account-management platform for **Debian 12 amd64**, with no dep
 
 ## Intended capabilities
 
-- SSH and SlowDNS account lifecycle
+- SSH and SlowDNS account lifecycle (SSH user shell and login restrictions still require final security review)
 - Xray Core: VLESS, VMess, Trojan, Shadowsocks
 - Nginx reverse proxy and Let's Encrypt TLS
 - Telegram bot and administrator panel
@@ -48,7 +48,7 @@ Do not substitute an arbitrary DNS-tunneling binary: protocol and key compatibil
 
 ## Installation status
 
-The current `install.sh` is a development orchestrator and is **not a working one-command production installer**. It checks the required release files and validates local configuration, but stops safely while the standalone SlowDNS implementation is missing.
+The current `install.sh` is a development orchestrator and is **not a working one-command production installer**. It checks required release files and validates local configuration, but intentionally stops before provisioning. The standalone SlowDNS binary is present in the model's working archive, but has not yet been committed as `assets/slowdns` in this repository. The generated service command and client interoperability also require verification before release.
 
 ## Requirements
 
