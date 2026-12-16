@@ -22,6 +22,7 @@ required=(
   modules/install_ssh.sh
   modules/install_slowdns.sh
   modules/slowdns-upstream-install.sh
+  assets/slowdns
   modules/install_telegram.sh
   modules/generate_xray_config.py
   config/nginx-xray.conf.template
