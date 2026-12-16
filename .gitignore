@@ -1,0 +1,25 @@
+# Secrets and runtime configuration
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.log
+*.pid
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Backups and local state
+backups/
+runtime/
+customer-data/
