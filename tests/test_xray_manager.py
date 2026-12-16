@@ -32,12 +32,16 @@ class XrayManagerTests(unittest.TestCase):
                  patch.object(xray_manager, "run_api") as api:
                 api.side_effect = [
                     RuntimeError("simulated partial API failure"),
-                    "", "", ""
+                    "", '{"users":[]}',
+                    "", '{"users":[]}',
+                    "", '{"users":[]}',
                 ]
                 with self.assertRaisesRegex(RuntimeError, "simulated partial API failure"):
                     xray_manager.create_account("vless", "bmy1234567")
                 rollback_tags = [
-                    call.args[0][2] for call in api.call_args_list[1:]
+                    call.args[0][2]
+                    for call in api.call_args_list[1:]
+                    if call.args[0][0] == "rmu"
                 ]
                 self.assertEqual(rollback_tags, [f"-tag={tag}" for tag in tags])
 
