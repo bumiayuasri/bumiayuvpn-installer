@@ -1,0 +1,19 @@
+[Unit]
+Description=BUMIAYUVPN Xray Account Recovery
+After=xray.service
+PartOf=xray.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/bumiayuvpn/application
+EnvironmentFile=/etc/bumiayuvpn/bumiayuvpn.env
+ExecStartPre=/opt/bumiayuvpn/venv/bin/python /opt/bumiayuvpn/application/migrate_db.py
+ExecStart=/opt/bumiayuvpn/venv/bin/python /opt/bumiayuvpn/application/restore_xray.py --apply
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+RemainAfterExit=yes
+
+[Install]
+WantedBy=xray.service
