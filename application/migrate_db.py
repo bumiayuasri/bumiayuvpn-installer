@@ -16,6 +16,7 @@ REQUIRED_COLUMNS = {
         "password": "TEXT",
         "stats_up": "INTEGER NOT NULL DEFAULT 0",
         "stats_down": "INTEGER NOT NULL DEFAULT 0",
+        "stats_epoch": "TEXT",
     }
 }
 
