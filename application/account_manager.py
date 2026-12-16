@@ -73,7 +73,11 @@ def create_account(telegram_id, protocol, days=DEFAULT_DAYS):
             "slowdns": result if protocol == "ssh_slowdns" else None
         }
 
-    except Exception:
+    except Exception as exc:
+        # Xray API may have partially created an identity. Keep the pending
+        # reservation if the manager could not verify a complete rollback.
+        if isinstance(exc, getattr(xray_manager, "ProvisioningUncertainError", ())):
+            raise
         cleanup_ok = not provisioned
         if provisioned:
             try:
