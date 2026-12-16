@@ -12,6 +12,15 @@ bmy_require_command ss
 BINARY="$ROOT_DIR/assets/slowdns"
 [[ -s "$BINARY" ]] || bmy_fail "Missing assets/slowdns. The reviewed HC-only AMD64 binary has not yet been added to this repository."
 file "$BINARY" | grep -q 'ELF 64-bit.*x86-64' || bmy_fail "assets/slowdns is not a Linux AMD64 executable."
+EXPECTED_SHA256="4a455c89e219cc7d045beaf425f3870a023056bbe593aeb9be55f2f2948f98b7"
+ACTUAL_SHA256="$(sha256sum "$BINARY" | awk '{print $1}')"
+[[ "$ACTUAL_SHA256" == "$EXPECTED_SHA256" ]] || bmy_fail "SlowDNS binary checksum mismatch. Installation stopped."
+
+# Never silently replace a DNS tunnel service created by a different installer.
+UNIT=/etc/systemd/system/slowdns.service
+if [[ -e "$UNIT" || -L "$UNIT" ]]; then
+  bmy_fail "An existing slowdns.service was found. Refusing to overwrite or restart it."
+fi
 
 : "${SLOWDNS_HOST:?Set SLOWDNS_HOST (Host displayed in account details)}"
 : "${SLOWDNS_NS_HC:?Set SLOWDNS_NS_HC (HTTP Custom SlowDNS domain)}"
