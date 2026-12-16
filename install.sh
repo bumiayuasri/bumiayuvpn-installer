@@ -1,31 +1,83 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-APP_NAME='BUMIAYUVPN Standalone Installer'
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-fail() { printf '\n[ERROR] %s\n' "$*" >&2; exit 1; }
+source "$ROOT_DIR/modules/common.sh"
+bmy_require_root
+bmy_require_debian12
 
-[[ "$EUID" -eq 0 ]] || fail 'Run as root.'
-[[ -r /etc/os-release ]] || fail 'Cannot identify operating system.'
-. /etc/os-release
-[[ "${ID:-}" == debian && "${VERSION_ID%%.*}" == 12 ]] || fail 'Only Debian 12 is supported.'
-[[ "$(dpkg --print-architecture)" == amd64 ]] || fail 'Only Debian 12 amd64 is supported.'
+printf '\n============================================\n'
+printf '       BUMIAYUVPN STANDALONE INSTALLER\n'
+printf '       Debian 12 amd64 | No ZNANDEV\n'
+printf '============================================\n\n'
 
-printf '\n%s\n' "$APP_NAME"
-printf '%s\n\n' 'Standalone mode — no ZNANDEV dependency'
-
+# Validate the complete release manifest before changing the host.
+required=(
+  modules/system.sh
+  modules/install_xray.sh
+  modules/configure_xray.sh
+  modules/install_nginx.sh
+  modules/configure_nginx.sh
+  modules/install_ssh.sh
+  modules/install_slowdns.sh
+  modules/install_telegram.sh
+  modules/generate_xray_config.py
+  config/nginx-xray.conf.template
+  application/bot.py
+  application/database.py
+  application/account_manager.py
+  application/ssh_manager.py
+  application/xray_manager.py
+  application/quota_monitor.py
+  application/expiry_manager.py
+  application/restore_xray.py
+  application/online_manager.py
+  application/requirements.txt
+  services/bmyvpn-bot.service
+  services/bmyvpn-quota.service
+  services/bmyvpn-expiry.service
+  services/bmyvpn-restore.service
+)
 missing=0
-for module in modules/system.sh modules/xray.sh modules/nginx.sh modules/ssh.sh modules/slowdns.sh modules/telegram.sh; do
-  [[ -f "$ROOT_DIR/$module" ]] || { printf '[MISSING] %s\n' "$module"; missing=1; }
+for item in "${required[@]}"; do
+  if [[ ! -s "$ROOT_DIR/$item" ]]; then
+    printf '[MISSING] %s\n' "$item"
+    missing=1
+  fi
 done
+[[ "$missing" -eq 0 ]] || bmy_fail "Release manifest incomplete. No system changes made."
 
-if [[ "$missing" -eq 1 ]]; then
-  cat <<'MSG'
-[SAFE STOP] This repository is a development scaffold, not a complete installer.
-No packages, firewall rules, VPN services, or system configuration were changed.
-Port and audit the modules, then test on a clean Debian 12 VM before production use.
+ENV_FILE="/etc/bumiayuvpn/bumiayuvpn.env"
+if [[ ! -f "$ENV_FILE" ]]; then
+  bmy_info "Creating local configuration template at $ENV_FILE"
+  install -d -m 0700 /etc/bumiayuvpn
+  install -m 0600 "$ROOT_DIR/config/bumiayuvpn.env.example" "$ENV_FILE"
+  cat <<MSG
+Configuration template created.
+Edit $ENV_FILE and fill VPN_DOMAIN, ACME_EMAIL, PUBLIC_IP,
+SLOWDNS_HOST, SLOWDNS_NS_HC, BOT_TOKEN, ADMIN_ID and CHANNEL_ID.
+Then rerun ./install.sh.
 MSG
-  exit 2
+  exit 0
 fi
 
-fail 'Modules exist, but the reviewed production installation workflow is not implemented.'
+set -a
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+set +a
+
+: "${VPN_DOMAIN:?VPN_DOMAIN is required}"
+: "${ACME_EMAIL:?ACME_EMAIL is required}"
+: "${PUBLIC_IP:?PUBLIC_IP is required}"
+: "${SLOWDNS_HOST:?SLOWDNS_HOST is required}"
+: "${SLOWDNS_NS_HC:?SLOWDNS_NS_HC is required}"
+: "${BOT_TOKEN:?BOT_TOKEN is required}"
+: "${ADMIN_ID:?ADMIN_ID is required}"
+
+bmy_valid_domain "$VPN_DOMAIN" || bmy_fail "VPN_DOMAIN invalid."
+bmy_valid_domain "$SLOWDNS_HOST" || bmy_fail "SLOWDNS_HOST invalid."
+bmy_valid_domain "$SLOWDNS_NS_HC" || bmy_fail "SLOWDNS_NS_HC invalid."
+
+# Fail closed until the bundled SlowDNS implementation is selected, pinned,
+# and packaged. This prevents a partial install from enabling public accounts.
+bmy_fail "SlowDNS standalone module is not yet implemented. No services, firewall, or SSH settings were changed. Do not enable account creation."
