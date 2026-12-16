@@ -1,0 +1,54 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import xray_manager
+
+
+class XrayManagerTests(unittest.TestCase):
+    def test_partial_api_failure_rolls_back_every_inbound(self):
+        protocol = "vless"
+        tags = xray_manager.PROTOCOLS[protocol]["tags"]
+        config = {
+            "inbounds": [
+                {
+                    "tag": tag,
+                    "protocol": "vless",
+                    "settings": {"clients": [], "decryption": "none"},
+                    "streamSettings": {"network": "ws", "security": "none"},
+                }
+                for tag in tags
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            config_path = Path(tmp) / "xray.json"
+            config_path.write_text(json.dumps(config))
+            domain_path = Path(tmp) / "domain"
+            domain_path.write_text("vpn.example.test")
+            with patch.object(xray_manager, "CONFIG", config_path), \
+                 patch.object(xray_manager, "DOMAIN_FILE", domain_path), \
+                 patch.object(xray_manager, "run_api") as api:
+                api.side_effect = [
+                    RuntimeError("simulated partial API failure"),
+                    "", "", ""
+                ]
+                with self.assertRaisesRegex(RuntimeError, "simulated partial API failure"):
+                    xray_manager.create_account("vless", "bmy1234567")
+                rollback_tags = [
+                    call.args[0][2] for call in api.call_args_list[1:]
+                ]
+                self.assertEqual(rollback_tags, [f"-tag={tag}" for tag in tags])
+
+    def test_build_client_uses_protocol_specific_identity(self):
+        self.assertIn("id", xray_manager.build_client("vless", "x@bumiayu", "uuid"))
+        self.assertIn("password", xray_manager.build_client("trojan", "x@bumiayu", "secret"))
+        self.assertEqual(
+            xray_manager.build_client("shadowsocks", "x@bumiayu", "secret")["method"],
+            "aes-128-gcm"
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
