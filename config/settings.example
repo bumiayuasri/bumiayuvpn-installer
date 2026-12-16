@@ -1,0 +1,17 @@
+# Copy to /etc/bumiayuvpn/settings.conf and edit on the VPS.
+# Never put real bot tokens or private keys in this repository.
+
+INSTALL_DIR=/opt/bumiayuvpn
+DATA_DIR=/var/lib/bumiayuvpn
+CONFIG_DIR=/etc/bumiayuvpn
+
+VPN_DOMAIN=change-me.example.com
+SLOWDNS_HOST=change-me.example.com
+SLOWDNS_NS_HC=change-me.example.com
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_ADMIN_ID=
+
+MAX_ACCOUNTS=100
+MAX_FREE_ACCOUNT_DAYS=7
+XRAY_QUOTA_GIB=10
+ENABLE_ACCOUNT_CREATION=false
