@@ -1,0 +1,21 @@
+[Unit]
+Description=BUMIAYUVPN Account Expiry Manager
+After=network-online.target xray.service slowdns.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/bumiayuvpn/application
+EnvironmentFile=/etc/bumiayuvpn/bumiayuvpn.env
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=/opt/bumiayuvpn/venv/bin/python -m application.migrate_db
+ExecStart=/opt/bumiayuvpn/application/venv/bin/python /opt/bumiayuvpn/application/expiry_manager.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
