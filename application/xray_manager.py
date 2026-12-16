@@ -118,15 +118,17 @@ def create_account(protocol, username):
         api_inbounds.append(inbound)
 
     fd, filename = tempfile.mkstemp(prefix="bmy-xray-", suffix=".json")
-    added = []
+    api_attempted = False
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump({"inbounds": api_inbounds}, stream)
+        # The API can partially apply a multi-inbound request before returning
+        # an error. Mark the attempt before the call and reconcile every tag.
+        api_attempted = True
         output = run_api(["adu", f"--server={API}", filename])
         if "Added" not in output or "in total" not in output:
             raise RuntimeError("Xray API belum mengonfirmasi penambahan: " + output)
 
-        added = list(definition["tags"])
         return {
             "protocol": protocol, "username": username, "email": email,
             "credential": credential, "quota_gb": int(os.getenv("XRAY_QUOTA_GIB", "10")),
@@ -136,11 +138,26 @@ def create_account(protocol, username):
         # Best-effort rollback. Any failed rollback is raised to caller so its
         # account reservation can remain held for manual reconciliation.
         rollback_errors = []
-        for tag in added:
-            try:
-                run_api(["rmu", f"--server={API}", f"-tag={tag}", email])
-            except Exception as exc:
-                rollback_errors.append(f"{tag}: {exc}")
+        if api_attempted:
+            for tag in definition["tags"]:
+                try:
+                    run_api(["rmu", f"--server={API}", f"-tag={tag}", email])
+                except Exception as exc:
+                    # "not found" is safe only when the follow-up lookup confirms
+                    # the account is absent from that inbound.
+                    try:
+                        data = json.loads(run_api([
+                            "inbounduser", f"--server={API}",
+                            f"-tag={tag}", f"-email={email}"
+                        ]) or "{}")
+                        remains = any(
+                            user.get("email") == email
+                            for user in data.get("users", [])
+                        )
+                        if remains:
+                            rollback_errors.append(f"{tag}: {exc}")
+                    except Exception as verify_exc:
+                        rollback_errors.append(f"{tag}: verify failed: {verify_exc}")
         if rollback_errors:
             raise RuntimeError("Provision failed; rollback incomplete: " + "; ".join(rollback_errors))
         raise
