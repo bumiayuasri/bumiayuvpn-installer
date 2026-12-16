@@ -67,14 +67,24 @@ def create_account(days=7, username=None):
     password = generate_password()
     expiry = date.today() + timedelta(days=days)
 
-    command([
-        "useradd", "-M", "-g", GROUP, "-s", "/bin/bash",
-        "-e", expiry.isoformat(), username
-    ])
+    created = False
     try:
+        command([
+            "useradd", "-M", "-g", GROUP, "-s", "/bin/bash",
+            "-e", expiry.isoformat(), username
+        ])
+        created = True
         command(["chpasswd"], input_text=f"{username}:{password}\n")
+        public_key = PUBLIC_KEY_FILE.read_text().strip()
+        if not public_key:
+            raise RuntimeError("SlowDNS public key is empty")
     except Exception:
-        subprocess.run(["userdel", username], capture_output=True, text=True)
+        if created:
+            subprocess.run(["pkill", "-KILL", "-u", username],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           check=False)
+            subprocess.run(["userdel", username], capture_output=True,
+                           text=True, check=False)
         raise
 
     return {
@@ -88,7 +98,7 @@ def create_account(days=7, username=None):
         "ssh_port": SSH_PORT,
         "slowdns_domain": SLOWDNS_DOMAIN,
         "nameserver": NAMESERVER,
-        "public_key": PUBLIC_KEY_FILE.read_text().strip(),
+        "public_key": public_key,
         "dns_port": DNS_PORT
     }
 
