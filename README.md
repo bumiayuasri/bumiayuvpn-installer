@@ -1,72 +1,62 @@
 # BUMIAYUVPN Standalone Installer
 
-Independent deployment project for BUMIAYUVPN on **Debian 12**. This project is designed to be independent of ZNANDEV and other third-party VPN panel scripts.
+Independent VPN account-management platform for **Debian 12 amd64**, designed without a dependency on ZNANDEV or another third-party VPN autoscript.
 
-> **Development status: scaffold only — not production-ready.**
+> **Development status: NOT PRODUCTION-READY.**
 >
-> The repository has been initialized, but the complete application modules have not yet been imported and audited from the existing VPS. Do not use this repository to provision a public VPN service yet.
+> The public repository currently contains project documentation, configuration examples, security guidance, and a guarded installer scaffold. Application modules from the existing VPS have been reviewed in a staging archive but have not yet been fully ported into this repository. Do not run this installer to provision a production VPN service.
 
-## Intended components
+## Intended capabilities
 
-- SSH and SlowDNS account management
+- SSH and SlowDNS account lifecycle
 - Xray Core: VLESS, VMess, Trojan, Shadowsocks
 - Nginx reverse proxy and TLS
 - Telegram bot and administrator panel
-- SQLite account database
-- Account expiry manager (maximum free-account lifetime: 7 days)
-- Xray quota monitor (target: 10 GiB per Xray account; real-traffic enforcement still requires validation)
-- Xray account recovery
-- Terminal account manager and online-member view
+- Shared SQLite account database for Telegram and terminal management
+- Maximum 100 active/reserved accounts
+- Maximum 7-day lifetime for free accounts
+- SSH + SlowDNS traffic unlimited
+- Xray quota target: 10 GiB per account
+- Automatic expiry and Xray recovery
+- Online-member terminal view
 - Backup, restore, update, and uninstall utilities
 
-## Design principles
+## Repository layout
 
-1. One SQLite database is the source of truth for Telegram and terminal account management.
-2. Never release an account slot until server-side access has been successfully revoked.
-3. Secrets, customer databases, private keys, certificates, and runtime .env files must never be committed.
-4. Installation must validate Debian version, ports, DNS, dependencies, and existing services before changing the host.
-5. Installation must be repeatable and must not overwrite existing VPN configurations without explicit backup and confirmation.
+- `application/`: Python application modules (being ported)
+- `config/`: safe example configuration only
+- `services/`: systemd unit templates
+- `modules/`: standalone OS and VPN installation modules (not yet complete)
+- `docs/`: architecture, source audit, and porting notes
+- `install.sh`: guarded Debian 12 entrypoint; currently stops safely because required modules are not yet implemented
 
-## Repository layout (planned)
+## Source audit
 
-```text
-.
-├── install.sh
-├── uninstall.sh
-├── update.sh
-├── backup.sh
-├── restore.sh
-├── config/
-│   ├── settings.example
-│   └── ports.example
-├── modules/
-├── application/
-└── services/
-```
+A staging archive from the existing BUMIAYUVPN VPS was inspected. It contains nine Python modules and four systemd units. The Python modules passed syntax compilation in the review environment.
+
+Portability work remains necessary: the existing application was written for a configured VPS and contains assumptions about paths, Xray configuration, API services, and SlowDNS deployment. Those assumptions must be converted to installer-managed configuration before release.
+
+## Safety rules
+
+1. Telegram and terminal tools must use the same database and account manager.
+2. Never free an account slot until server-side access has been successfully revoked.
+3. Public account creation must remain disabled until provisioning, quota enforcement, and expiry paths are reviewed.
+4. Never commit tokens, passwords, customer databases, UUID inventories, private keys, or certificate credentials.
+5. The installer must detect conflicting ports/services, create backups, and avoid overwriting existing VPN configuration without explicit confirmation.
+6. A failed installation must stop without opening all firewall ports or weakening SSH security.
 
 ## Requirements
 
-- Fresh Debian 12 amd64 VPS recommended
+- Debian 12 amd64
 - Root access
-- Domain names with DNS records pointing to the VPS
-- Telegram bot token and administrator Telegram ID
-- Public inbound connectivity for the selected services
+- Domain DNS pointing to the VPS
+- Telegram bot token and administrator Telegram ID supplied locally during setup
+- Public connectivity for the selected services
 
-## Current limitations
+## Current installation behavior
 
-The current repository is a safe project scaffold. The production installer and application modules are not included yet. They must be ported from the existing BUMIAYUVPN VPS, reviewed for secrets and host-specific assumptions, then tested on a clean Debian 12 machine before release.
-
-## Security
-
-Never commit:
-- `.env`, bot tokens, passwords, or API keys
-- SQLite databases or customer/account exports
-- SSH/SlowDNS private keys
-- TLS private keys or certificate account credentials
-- VPS IPs or other deployment-specific secrets unless intentionally public
-
-Use `config/settings.example` as a template. Keep real configuration outside Git.
+`install.sh` checks the operating system and required module presence. It intentionally exits without modifying the server while the standalone installation modules are incomplete.
 
 ## License
 
-License has not been selected yet. Until a license is added, all rights are reserved by the copyright holder.
+No license has been selected yet. Until a license is added, all rights are reserved by the copyright holder.
