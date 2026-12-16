@@ -9,7 +9,7 @@ User=root
 WorkingDirectory=/opt/bumiayuvpn/application
 EnvironmentFile=/etc/bumiayuvpn/bumiayuvpn.env
 Environment=PYTHONUNBUFFERED=1
-ExecStartPre=/opt/bumiayuvpn/venv/bin/python -m application.migrate_db
+ExecStartPre=/opt/bumiayuvpn/venv/bin/python /opt/bumiayuvpn/application/migrate_db.py
 ExecStart=/opt/bumiayuvpn/venv/bin/python /opt/bumiayuvpn/application/bot.py
 Restart=on-failure
 RestartSec=5
