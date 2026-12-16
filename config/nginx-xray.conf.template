@@ -1,0 +1,74 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __VPN_DOMAIN__;
+
+    location /vmess {
+        proxy_pass http://127.0.0.1:23456;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }
+    location /vless {
+        proxy_pass http://127.0.0.1:14017;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }
+    location /ss-ws {
+        proxy_pass http://127.0.0.1:30301;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }
+    location / {
+        return 404;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name __VPN_DOMAIN__;
+
+    ssl_certificate /etc/letsencrypt/live/__VPN_DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__VPN_DOMAIN__/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    location /ssh-wss { return 404; }
+    location /vmess {
+        proxy_pass http://127.0.0.1:23456;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }
+    location /vless {
+        proxy_pass http://127.0.0.1:14016;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }
+    location /trojan-ws {
+        proxy_pass http://127.0.0.1:25432;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }
+    location /ss-ws {
+        proxy_pass http://127.0.0.1:30300;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }
+    location /vmess-grpc { grpc_pass grpc://127.0.0.1:31234; }
+    location /vless-grpc { grpc_pass grpc://127.0.0.1:24456; }
+    location /trojan-grpc { grpc_pass grpc://127.0.0.1:33456; }
+    location /ss-grpc { grpc_pass grpc://127.0.0.1:30310; }
+}
