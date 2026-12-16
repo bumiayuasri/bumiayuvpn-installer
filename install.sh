@@ -14,12 +14,14 @@ printf '============================================\n\n'
 # Validate the complete release manifest before changing the host.
 required=(
   modules/system.sh
+  modules/common.sh
   modules/install_xray.sh
   modules/configure_xray.sh
   modules/install_nginx.sh
   modules/configure_nginx.sh
   modules/install_ssh.sh
   modules/install_slowdns.sh
+  modules/slowdns-upstream-install.sh
   modules/install_telegram.sh
   modules/generate_xray_config.py
   config/nginx-xray.conf.template
