@@ -68,7 +68,7 @@ def create_account(days=7, username=None):
     expiry = date.today() + timedelta(days=days)
 
     command([
-        "useradd", "-M", "-g", GROUP, "-s", "/usr/sbin/nologin",
+        "useradd", "-M", "-g", GROUP, "-s", "/bin/bash",
         "-e", expiry.isoformat(), username
     ])
     try:
