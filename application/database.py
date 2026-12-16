@@ -4,6 +4,7 @@ from pathlib import Path
 
 DB_PATH = Path(os.getenv("BUMIAYUVPN_DB_PATH", "/var/lib/bumiayuvpn/bot.db"))
 MAX_ACTIVE = int(os.getenv("MAX_ACCOUNTS", "100"))
+RESERVED = ("pending", "active")
 
 
 def connect():
@@ -84,10 +85,10 @@ def reserve_account(telegram_id, protocol, username, quota_bytes, expires_at,
         db.close()
 
 
-def activate_account(account_id, credential=None, uuid=None):
+def activate_account(account_id, credential=None, uuid=None, password=None):
     with connect() as db:
-        cur = db.execute("""UPDATE accounts SET status='active',credential=?,uuid=?
-            WHERE id=? AND status='pending'""", (credential, uuid, account_id))
+        cur = db.execute("""UPDATE accounts SET status='active', credential=?, uuid=?, password=?
+            WHERE id=? AND status='pending'""", (credential, uuid, password, account_id))
         if cur.rowcount != 1:
             raise ValueError("Reservasi akun tidak ditemukan")
 
