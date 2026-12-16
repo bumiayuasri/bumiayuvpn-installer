@@ -33,7 +33,7 @@ Independent VPN account-management platform for **Debian 12 amd64**, with no dep
 
 ## SlowDNS blocker
 
-The existing VPS used a SlowDNS daemon and key layout provided by an earlier autoscript. The original SlowDNS Linux AMD64 archive is not currently available as an inspectable file in this repository or the accessible conversation files.
+The existing VPS used a SlowDNS daemon and key layout provided by an earlier autoscript. The user-supplied HC-only SlowDNS Linux AMD64 archive has now been inspected. Its installer creates a systemd service, generates a private/public key pair, supports record types TXT/NULL/ST/FT/RX/VX, and forwards to a local SSH upstream. The shell installer and integration wrapper are now in the repository. However, the binary itself is not yet committed at `assets/slowdns`, so the module and top-level installer intentionally stop before installing.
 
 Do not substitute an arbitrary DNS-tunneling binary: protocol and key compatibility with the user's SlowDNS client must be preserved. The standalone SlowDNS installer remains a safe-stop placeholder until the exact archive or its upstream project/release URL is supplied and reviewed.
 
