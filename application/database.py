@@ -54,7 +54,9 @@ def register_user(telegram_id, username, first_name):
 
 
 def reserve_account(telegram_id, protocol, username, quota_bytes, expires_at,
-                    max_accounts=MAX_ACTIVE):
+                    max_accounts=None):
+    if max_accounts is None:
+        max_accounts = MAX_ACTIVE
     db = connect()
     try:
         db.execute("BEGIN IMMEDIATE")
