@@ -204,7 +204,7 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 text = (
                     f"BUMIAYUVPN {protocol.upper()}\n\n"
                     f"Username: <code>{result['username']}</code>\n"
-                    f"Credential: <code>{result['uuid']}</code>\n"
+                    f"Credential: <code>{result['credential']}</code>\n"
                     f"Expired: <code>{result['expiry']}</code>\n"
                     f"Kuota: {result['quota']}\n\nCONFIGURATION:\n"
                     + "\n\n".join(f"<code>{link}</code>" for link in result["links"])
