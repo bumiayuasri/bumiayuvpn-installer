@@ -49,6 +49,11 @@ for unit in bmyvpn-bot.service bmyvpn-quota.service bmyvpn-expiry.service bmyvpn
   install -m 0644 "$ROOT_DIR/services/$unit" "/etc/systemd/system/$unit"
 done
 systemctl daemon-reload
-"$VENV_DIR/bin/python" "$APP_DIR/database.py" 2>/dev/null || true
-bmy_info "Application source, Python environment, and systemd units staged."
+
+# Initialize/migrate the configured database using the same path that systemd
+# will use. Do not swallow errors: a failed migration must stop installation.
+BUMIAYUVPN_DB_PATH="$DATA_DIR/bot.db" \
+  "$VENV_DIR/bin/python" "$APP_DIR/migrate_db.py"
+
+bmy_info "Application source, Python environment, database, and systemd units staged."
 bmy_info "Account creation remains disabled. Review config before enabling services."
