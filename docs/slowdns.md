@@ -1,57 +1,56 @@
 # HC SlowDNS integration
 
-## Source package reviewed
+## Approved package and binary identity
 
-The project owner supplied `slowdns-linux-amd64.tar.gz`. The archive contains:
+The owner-supplied HC-only Linux AMD64 package is now stored in this repository:
 
-- `slowdns`: statically linked Linux x86-64 executable
-- `install.sh`: upstream service installer
-- `README.md`: Indonesian and English instructions
+- `assets/slowdns`: original executable.
+- `vendor/slowdns/install.sh`: original upstream installer.
+- `vendor/slowdns/README.md`: original upstream documentation.
 
-The executable SHA-256 observed during review is:
-
-`4a455c89e219cc7d045beaf425f3870a023056bbe593aeb9be55f2f2948f98b7`
-
-The package is marked **HC-only** and requires a compatible HTTP Custom build. Its README says it supports TXT, NULL, ST, FT, RX, and VX record types. It generates a private/public key pair and forwards DNS tunnel traffic to an SSH upstream such as `127.0.0.1:22`.
-
-## Configuration meanings
-
-- `SLOWDNS_HOST`: host/domain displayed in the generated SSH account details.
-- `SLOWDNS_NS_HC`: the SlowDNS domain/name-server value used by HTTP Custom and passed as the server tunnel domain.
-- `SLOWDNS_DNS_PORT`: UDP listener port, normally 53.
-- `SLOWDNS_UPSTREAM`: local SSH endpoint, normally `127.0.0.1:22`.
-
-The public key is distributed to clients. The private key must remain on the VPS with mode 0600 and must never be committed to Git.
-
-## Current installer integration
-
-`modules/install_slowdns.sh` expects the reviewed executable at:
-
-`assets/slowdns`
-
-It checks that the file is an AMD64 ELF executable, refuses to take an occupied UDP port, preserves an existing key pair, writes a root-only environment file and systemd unit, then verifies that the service starts.
-
-The current repository connector cannot upload binary Git blobs through the normal contents-file operation. Consequently the executable has not yet been committed. The wrapper intentionally stops with a clear missing-binary message until that asset is added.
-
-## Important differences from the upstream installer
-
-The upstream `install.sh` in the archive also includes listener-address detection, service ownership checks, IPv4/IPv6 NOTRACK hooks for UDP 53, and listener verification. The current project wrapper does not yet vendor or reproduce all of those protections. It should not be described as fully equivalent to the upstream installer or production-ready.
-
-The project wrapper currently does not add firewall allow rules or DNS delegation records. Those must be configured separately after confirming that UDP 53 is available.
-
-## Manual packaging step
-
-After the binary is added to the repository at `assets/slowdns`, verify it with:
-
-```bash
-file assets/slowdns
-sha256sum assets/slowdns
-```
-
-Expected SHA-256:
+Approved executable SHA-256:
 
 ```
 4a455c89e219cc7d045beaf425f3870a023056bbe593aeb9be55f2f2948f98b7
 ```
 
-Do not commit `server.key`, `server.pub`, `slowdns.env`, or customer configuration exports.
+The CI workflow verifies the exact SHA-256 and AMD64 ELF format on every push and pull request.
+
+## Upstream behavior
+
+`modules/install_slowdns.sh` stages the verified binary and upstream installer
+under `/opt/bumiayuvpn/slowdns`, then delegates provisioning to the original
+upstream script. The upstream script remains responsible for:
+
+- Detecting available global IPv4 and IPv6 listener addresses.
+- Checking UDP listener conflicts without stopping other DNS services.
+- Generating a private/public key pair and preserving existing key material.
+- Creating and validating the systemd unit.
+- Applying scoped IPv4/IPv6 NOTRACK rules for direct UDP 53 only.
+- Removing those rules through `ExecStopPost` when the service stops.
+- Verifying the service and UDP listener after startup.
+
+The project wrapper validates the binary checksum, configuration domains,
+port, and local SSH upstream before staging the upstream installer. It uses
+the upstream default address mode (auto), UDP 53, configured HC domain, and
+local SSH endpoint.
+
+## Project configuration
+
+- `SLOWDNS_HOST`: host/domain displayed in generated account details.
+- `SLOWDNS_NS_HC`: domain supplied to the HC SlowDNS server.
+- `SLOWDNS_DNS_PORT`: currently must be 53 for the reviewed NOTRACK integration.
+- `SLOWDNS_UPSTREAM`: local SSH endpoint; default `127.0.0.1:22`.
+
+The upstream installer does not add firewall allow rules, configure provider
+firewalls, or create DNS delegation records. Those remain explicit operator
+tasks. The private key, public key, runtime environment file, and customer
+configuration must never be committed to Git.
+
+## Validation and release status
+
+The binary and upstream source are committed. CI checks binary identity,
+ELF architecture, shell syntax, and the existing Python checks. These checks
+do not replace a clean Debian 12 integration test. The full BUMIAYUVPN
+installer remains locked until all service orchestration and account lifecycle
+integration has been reviewed. No production installation is claimed.
