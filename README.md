@@ -68,6 +68,38 @@ The top-level installer is a beta orchestrator for a disposable test VPS only. I
 - Telegram bot token and administrator ID configured locally
 - Public connectivity for the selected service ports
 
+## Quick installation (Debian 12 amd64)
+
+Run these commands as `root` on a **fresh, disposable test VPS**:
+
+```bash
+apt-get update
+apt-get install -y git
+git clone https://github.com/bumiayuasri/bumiayuvpn-installer.git
+cd bumiayuvpn-installer
+bash install.sh
+```
+
+The installer opens an interactive configuration wizard. Enter the VPN domain, SSL email, public IPv4 address, SlowDNS domains, Telegram bot token, administrator ID, and group/channel ID. The bot token is entered without echo and is stored in `/etc/bumiayuvpn/bumiayuvpn.env` with permission `0600`.
+
+Before provisioning, the installer asks for the exact confirmation `INSTALL-BUMIAYUVPN`. It modifies SSH/Dropbear, Xray, Nginx and SlowDNS services. Do not run it on a VPS that already hosts another VPN stack or important services. It refuses to overwrite detected existing service files.
+
+After installation, install the interactive control menu:
+
+```bash
+bash install-menu.sh
+menu
+```
+
+To update the repository source later:
+
+```bash
+cd /root/bumiayuvpn-installer
+git pull --ff-only origin main
+```
+
+**Important:** this is a beta installer for test VPS use only. Public account creation remains disabled by default. DNS delegation and provider firewall rules must be configured separately. A successful installation or CI run is not proof that every VPN client protocol has passed end-to-end connectivity testing.
+
 ## Read-only VPS preflight
 
 Before installation, run the read-only diagnostic on a fresh Debian 12 amd64 VPS:
