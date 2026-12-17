@@ -102,7 +102,42 @@ MENU
     6) read -r -p "Full path to backup archive: " archive; if [[ -f "$archive" ]]; then bash "$ROOT_DIR/restore.sh" "$archive"; else echo "Archive not found."; fi; pause ;;
     7) service_status; echo; service_control || true; pause ;;
     8) read -r -p "Type UPDATE-BUMIAYUVPN to update source: " confirm; if [[ "$confirm" == UPDATE-BUMIAYUVPN ]]; then bash "$ROOT_DIR/update.sh"; else echo "Cancelled."; fi; pause ;;
-    9) grep '^ENABLE_ACCOUNT_CREATION=' "$ENV_FILE" 2>/dev/null || echo "ENABLE_ACCOUNT_CREATION=false"; echo "Setting is view-only in beta."; pause ;;
+    9)
+      current=$(grep '^ENABLE_ACCOUNT_CREATION=' "$ENV_FILE" | tail -n1 | cut -d= -f2- || true)
+      [ "$current" = true ] || current=false
+      echo '===== ACCOUNT CREATION SETTINGS ====='
+      echo "Current status: $current"
+      echo '1. ENABLE account creation'
+      echo '2. DISABLE account creation'
+      echo '0. Back'
+      read -r -p 'Select [0-2]: ' setting_choice
+      case "$setting_choice" in
+        1)
+          echo 'WARNING: Telegram users who pass the group check can request real VPN accounts.'
+          echo 'Provisioning and client connectivity have not been fully tested end-to-end.'
+          read -r -p 'Type ENABLE-ACCOUNT-CREATION to confirm: ' confirm
+          if [ "$confirm" = ENABLE-ACCOUNT-CREATION ]; then
+            sed -i '/^ENABLE_ACCOUNT_CREATION=/d' "$ENV_FILE"
+            printf '\nENABLE_ACCOUNT_CREATION=true\n' >> "$ENV_FILE"
+            chmod 600 "$ENV_FILE"
+            systemctl restart bmyvpn-bot
+            echo 'Account creation enabled; bot restarted.'
+          else echo 'Cancelled.'; fi
+          ;;
+        2)
+          read -r -p 'Type DISABLE-ACCOUNT-CREATION to confirm: ' confirm
+          if [ "$confirm" = DISABLE-ACCOUNT-CREATION ]; then
+            sed -i '/^ENABLE_ACCOUNT_CREATION=/d' "$ENV_FILE"
+            printf '\nENABLE_ACCOUNT_CREATION=false\n' >> "$ENV_FILE"
+            chmod 600 "$ENV_FILE"
+            systemctl restart bmyvpn-bot
+            echo 'Account creation disabled; bot restarted.'
+          else echo 'Cancelled.'; fi
+          ;;
+        0) ;;
+        *) echo 'Invalid selection.' ;;
+      esac
+      pause ;;
     10) bash "$ROOT_DIR/settings.sh" || true; pause ;;
     11) if [[ -x "$VENV_PY" && -f "$APP_DIR/online_manager.py" ]]; then BUMIAYUVPN_DB_PATH="$DB_FILE" PYTHONPATH="$APP_DIR" "$VENV_PY" "$APP_DIR/online_manager.py"; else echo "Online monitor is not installed."; fi; pause ;;
     0) exit 0 ;;
