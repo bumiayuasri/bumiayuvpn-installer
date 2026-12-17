@@ -76,7 +76,11 @@ def create_account(telegram_id, protocol, days=DEFAULT_DAYS):
     except Exception as exc:
         # Xray API may have partially created an identity. Keep the pending
         # reservation if the manager could not verify a complete rollback.
-        if isinstance(exc, getattr(xray_manager, "ProvisioningUncertainError", ())):
+        uncertain_errors = (
+            xray_manager.ProvisioningUncertainError,
+            ssh_manager.ProvisioningUncertainError,
+        )
+        if isinstance(exc, uncertain_errors):
             raise
         cleanup_ok = not provisioned
         if provisioned:
