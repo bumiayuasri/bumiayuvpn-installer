@@ -2,9 +2,9 @@
 
 Independent VPN account-management platform for **Debian 12 amd64**, without ZNANDEV or another third-party VPN autoscript.
 
-> **Development status: NOT PRODUCTION-READY.**
+> **Development status: BETA / TEST VPS ONLY. NOT PRODUCTION-READY.**
 >
-> The verified HC-only SlowDNS binary and original upstream installer are now included and checked by CI. The top-level installer remains deliberately fail-closed while cross-service provisioning, Xray/SSH account lifecycle, firewall policy, and backup/restore integration are reviewed. No production installation is claimed.
+> The verified HC-only SlowDNS binary and original upstream installer are now included and checked by CI. The top-level installer now orchestrates a guarded beta installation on a disposable Debian 12 amd64 test VPS. It requires an explicit `INSTALL-BUMIAYUVPN` confirmation and leaves public account creation disabled. Cross-service runtime behavior, provider firewall policy, and backup/restore still require end-to-end validation. Do not use on a production VPS.
 
 ## Intended capabilities
 
@@ -58,7 +58,7 @@ The wrapper currently requires direct UDP 53 and a local SSH upstream. Firewall 
 
 GitHub Actions verifies Python compilation and tests, shell syntax, required SlowDNS source files, AMD64 ELF format, and the exact binary checksum. These checks do not replace a clean Debian 12 integration test.
 
-The top-level installer deliberately stops before provisioning until the full service orchestration and account lifecycle integration pass review. Do not run it on a production VPS.
+The top-level installer is a beta orchestrator for a disposable test VPS only. It installs the base dependencies, SSH/Dropbear, Xray, Nginx/Certbot, upstream HC SlowDNS, Telegram application and systemd workers. It deliberately leaves public account creation disabled. Passing GitHub Actions does not prove runtime connectivity or correct protocol links. Do not use it on a production VPS.
 
 ## Requirements
 
@@ -87,9 +87,7 @@ install packages, change firewall rules, edit SSH/Nginx/Xray configuration,
 or start/stop services. Send the complete output for review before any
 installation attempt.
 
-**Important:** `./install.sh` is still intentionally locked and is not a
-working production installer. Do not run it yet. The preflight script is
-only a diagnostic step; passing it does not mean the VPN stack is installed.
+**Important:** `./install.sh` is now a guarded BETA installer for a disposable Debian 12 test VPS only. It asks for explicit confirmation before changing SSH, Dropbear, Xray, SlowDNS and Nginx. Public account creation remains disabled. Passing preflight/CI is not a production certification.
 
 ## License
 
