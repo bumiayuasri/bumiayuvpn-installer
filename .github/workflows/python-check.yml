@@ -48,6 +48,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          sudo install -d -m 0755 /opt/bumiayuvpn/venv/bin
+          sudo install -m 0755 /bin/true /opt/bumiayuvpn/venv/bin/python
           for unit in services/*.service; do
             systemd-analyze verify "$unit"
           done
