@@ -29,6 +29,7 @@ required=(
   config/nginx-xray.conf.template
   application/bot.py
   application/database.py
+  application/migrate_db.py
   application/account_manager.py
   application/ssh_manager.py
   application/xray_manager.py
