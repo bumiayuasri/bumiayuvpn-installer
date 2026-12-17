@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd -P)"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/modules/common.sh"
 bmy_require_root
 
@@ -23,7 +23,7 @@ ask() {
   local key="$1" prompt="$2" current="$3" value=""
   if [[ -n "$current" ]]; then
     read -r -p "$prompt [$current]: " value
-    value="\${value:-$current}"
+    value="${value:-$current}"
   else
     read -r -p "$prompt: " value
   fi
@@ -36,7 +36,7 @@ ask_secret() {
   if [[ -n "$current" ]]; then
     read -r -s -p "$prompt [leave blank to keep existing]: " value
     printf '\n'
-    value="\${value:-$current}"
+    value="${value:-$current}"
   else
     read -r -s -p "$prompt: " value
     printf '\n'
@@ -49,14 +49,14 @@ printf '\n=== BUMIAYUVPN CONFIGURATION WIZARD ===\n'
 printf 'Enter your domain, server and Telegram details.\n'
 printf 'Telegram bot token is hidden while typing.\n\n'
 
-ask VPN_DOMAIN "Domain utama VPN" "\${VPN_DOMAIN:-}"
-ask ACME_EMAIL "Email untuk SSL" "\${ACME_EMAIL:-}"
-ask PUBLIC_IP "IPv4 publik VPS" "\${PUBLIC_IP:-}"
-ask SLOWDNS_HOST "Domain SlowDNS (host akun)" "\${SLOWDNS_HOST:-}"
-ask SLOWDNS_NS_HC "Nameserver SlowDNS untuk HTTP Custom" "\${SLOWDNS_NS_HC:-}"
-ask_secret BOT_TOKEN "Telegram Bot Token" "\${BOT_TOKEN:-}"
-ask ADMIN_ID "Telegram Admin ID (angka)" "\${ADMIN_ID:-}"
-ask CHANNEL_ID "Telegram Group/Channel ID (contoh -100...)" "\${CHANNEL_ID:-}"
+ask VPN_DOMAIN "Domain utama VPN" "${VPN_DOMAIN:-}"
+ask ACME_EMAIL "Email untuk SSL" "${ACME_EMAIL:-}"
+ask PUBLIC_IP "IPv4 publik VPS" "${PUBLIC_IP:-}"
+ask SLOWDNS_HOST "Domain SlowDNS (host akun)" "${SLOWDNS_HOST:-}"
+ask SLOWDNS_NS_HC "Nameserver SlowDNS untuk HTTP Custom" "${SLOWDNS_NS_HC:-}"
+ask_secret BOT_TOKEN "Telegram Bot Token" "${BOT_TOKEN:-}"
+ask ADMIN_ID "Telegram Admin ID (angka)" "${ADMIN_ID:-}"
+ask CHANNEL_ID "Telegram Group/Channel ID (contoh -100...)" "${CHANNEL_ID:-}"
 
 bmy_valid_domain "$VPN_DOMAIN" || bmy_fail "VPN_DOMAIN is invalid."
 bmy_valid_domain "$SLOWDNS_HOST" || bmy_fail "SLOWDNS_HOST is invalid."
