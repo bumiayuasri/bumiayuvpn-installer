@@ -88,6 +88,7 @@ while true; do
   7. Service management
   8. Update source
   9. Account creation setting (view only)
+ 10. Change domain / Telegram settings
   0. Exit
 MENU
   read -r -p "Select menu [0-9]: " choice
@@ -101,6 +102,7 @@ MENU
     7) service_status; echo; service_control || true; pause ;;
     8) read -r -p "Type UPDATE-BUMIAYUVPN to update source: " confirm; if [[ "$confirm" == UPDATE-BUMIAYUVPN ]]; then bash "$ROOT_DIR/update.sh"; else echo "Cancelled."; fi; pause ;;
     9) grep '^ENABLE_ACCOUNT_CREATION=' "$ENV_FILE" 2>/dev/null || echo "ENABLE_ACCOUNT_CREATION=false"; echo "Setting is view-only in beta."; pause ;;
+    10) bash "$ROOT_DIR/settings.sh" || true; pause ;;
     0) exit 0 ;;
     *) echo "Invalid selection."; pause ;;
   esac
