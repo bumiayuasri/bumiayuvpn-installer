@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -12,16 +13,26 @@ class NginxXrayIntegrationTests(unittest.TestCase):
 
     def test_websocket_proxy_ports_match_xray_inbounds(self):
         expected = {
-            '/vmess': ('23457', '23456'),
-            '/vless': ('14017', '14016'),
-            '/trojan-ws': (None, '25432'),
-            '/ss-ws': ('30301', '30300'),
+            "/vmess": {"23457", "23456"},
+            "/vless": {"14017", "14016"},
+            "/trojan-ws": {"25432"},
+            "/ss-ws": {"30301", "30300"},
         }
         for path, ports in expected.items():
             with self.subTest(path=path):
-                for port in ports:
-                    if port is not None:
-                        self.assertIn(f'proxy_pass http://127.0.0.1:{port};', self.nginx)
+                blocks = re.findall(
+                    rf"location {re.escape(path)}\\s*\\{{([^}}]*)\\}}",
+                    self.nginx,
+                    flags=re.DOTALL,
+                )
+                actual = {
+                    match
+                    for block in blocks
+                    for match in re.findall(
+                        r"proxy_pass http://127\\.0\\.0\\.1:(\\d+);", block
+                    )
+                }
+                self.assertEqual(actual, ports)
 
     def test_grpc_routes_match_xray_inbound_ports(self):
         expected = {'31234', '24456', '33456', '30310'}
