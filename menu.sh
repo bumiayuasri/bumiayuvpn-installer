@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")" && pwd -P)"
-APP_DIR="\${BUMIAYUVPN_APP_DIR:-/opt/bumiayuvpn/application}"
-VENV_PY="\${BUMIAYUVPN_VENV_DIR:-/opt/bumiayuvpn/venv}/bin/python"
-ENV_FILE="\${BUMIAYUVPN_CONFIG_DIR:-/etc/bumiayuvpn}/bumiayuvpn.env"
-DB_FILE="\${BUMIAYUVPN_DB_PATH:-/var/lib/bumiayuvpn/bot.db}"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+APP_DIR="${BUMIAYUVPN_APP_DIR:-/opt/bumiayuvpn/application}"
+VENV_PY="${BUMIAYUVPN_VENV_DIR:-/opt/bumiayuvpn/venv}/bin/python"
+ENV_FILE="${BUMIAYUVPN_CONFIG_DIR:-/etc/bumiayuvpn}/bumiayuvpn.env"
+DB_FILE="${BUMIAYUVPN_DB_PATH:-/var/lib/bumiayuvpn/bot.db}"
 [[ "$EUID" -eq 0 ]] || { echo "Run as root: sudo menu" >&2; exit 1; }
 if [[ -f "$ENV_FILE" ]]; then set -a; source "$ENV_FILE"; set +a; fi
 pause() { read -r -p "Press Enter to continue..." _; }
