@@ -14,6 +14,30 @@ ENABLED="/etc/nginx/sites-enabled/bumiayuvpn"
 WEBROOT="/var/www/letsencrypt"
 install -d -m 0755 "$WEBROOT/.well-known/acme-challenge"
 
+# Preserve the current site and roll back if ACME or final validation fails.
+BACKUP=""
+CREATED_LINK=0
+SUCCESS=0
+if [[ -f "$SITE" ]]; then
+  BACKUP="$(mktemp)"
+  cp -a "$SITE" "$BACKUP"
+fi
+rollback() {
+  local status=$?
+  if [[ "$SUCCESS" -ne 1 ]]; then
+    if [[ -n "$BACKUP" && -f "$BACKUP" ]]; then
+      cp -a "$BACKUP" "$SITE"
+    else
+      rm -f "$SITE"
+    fi
+    if [[ "$CREATED_LINK" -eq 1 ]]; then rm -f "$ENABLED"; fi
+    nginx -t >/dev/null 2>&1 && systemctl reload nginx >/dev/null 2>&1 || true
+  fi
+  [[ -z "$BACKUP" ]] || rm -f "$BACKUP"
+  exit "$status"
+}
+trap rollback EXIT
+
 # Do not replace an Nginx site managed by another application.
 if [[ -e "$SITE" || -L "$SITE" ]]; then
   [[ -f "$SITE" && ! -L "$SITE" ]] || bmy_fail "Existing site path is not a regular file."
@@ -43,6 +67,7 @@ server {
 EOF
 if [[ ! -e "$ENABLED" && ! -L "$ENABLED" ]]; then
   ln -s "$SITE" "$ENABLED"
+  CREATED_LINK=1
 fi
 nginx -t
 systemctl enable --now nginx
@@ -65,4 +90,5 @@ sed -i '1i# BUMIAYUVPN-MANAGED' "$TMP"
 install -m 0644 "$TMP" "$SITE"
 nginx -t
 systemctl reload nginx
+SUCCESS=1
 bmy_info "Nginx reverse proxy and TLS certificate configured for $VPN_DOMAIN."
