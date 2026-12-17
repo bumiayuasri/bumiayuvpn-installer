@@ -17,8 +17,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          ARCHIVE="slowdns-hc-upload.zip"
-          [[ -s "$ARCHIVE" ]] || { echo "::error::Upload $ARCHIVE to the repository root first."; exit 1; }
+          ARCHIVE="bumiayuvpn-slowdns-hc-github-upload.zip"
+          [[ -s "$ARCHIVE" ]] || { echo "::error::Upload the provided package ZIP to the repository root first."; exit 1; }
 
           EXPECTED_SHA="4a455c89e219cc7d045beaf425f3870a023056bbe593aeb9be55f2f2948f98b7"
           mkdir -p assets vendor/slowdns
