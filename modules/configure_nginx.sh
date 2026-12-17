@@ -84,10 +84,10 @@ CERT="/etc/letsencrypt/live/$VPN_DOMAIN"
 TEMPLATE="$ROOT_DIR/config/nginx-xray.conf.template"
 [[ -s "$TEMPLATE" ]] || bmy_fail "Missing Nginx Xray template."
 TMP="$(mktemp)"
-trap 'rm -f "$TMP"' EXIT
 sed "s/__VPN_DOMAIN__/$VPN_DOMAIN/g" "$TEMPLATE" > "$TMP"
 sed -i '1i# BUMIAYUVPN-MANAGED' "$TMP"
 install -m 0644 "$TMP" "$SITE"
+rm -f "$TMP"
 nginx -t
 systemctl reload nginx
 SUCCESS=1
