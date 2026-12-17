@@ -68,6 +68,29 @@ The top-level installer deliberately stops before provisioning until the full se
 - Telegram bot token and administrator ID configured locally
 - Public connectivity for the selected service ports
 
+## Read-only VPS preflight
+
+Before installation, run the read-only diagnostic on a fresh Debian 12 amd64 VPS:
+
+```bash
+apt-get update
+apt-get install -y git
+git clone https://github.com/bumiayuasri/bumiayuvpn-installer.git
+cd bumiayuvpn-installer
+chmod +x preflight.sh
+./preflight.sh
+```
+
+This checks the OS/architecture, CPU/RAM/disk, occupied TCP/UDP ports,
+known service states, and any existing local configuration. It does not
+install packages, change firewall rules, edit SSH/Nginx/Xray configuration,
+or start/stop services. Send the complete output for review before any
+installation attempt.
+
+**Important:** `./install.sh` is still intentionally locked and is not a
+working production installer. Do not run it yet. The preflight script is
+only a diagnostic step; passing it does not mean the VPN stack is installed.
+
 ## License
 
 No license has been selected. All rights reserved by the copyright holder.
