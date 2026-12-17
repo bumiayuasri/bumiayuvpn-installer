@@ -15,6 +15,7 @@ printf '============================================\n\n'
 required=(
   modules/system.sh
   modules/common.sh
+  modules/configure_interactive.sh
   modules/install_xray.sh
   modules/configure_xray.sh
   modules/install_nginx.sh
@@ -53,18 +54,7 @@ done
 [[ "$missing" -eq 0 ]] || bmy_fail "Release manifest incomplete. No system changes made."
 
 ENV_FILE="/etc/bumiayuvpn/bumiayuvpn.env"
-if [[ ! -f "$ENV_FILE" ]]; then
-  bmy_info "Creating local configuration template at $ENV_FILE"
-  install -d -m 0700 /etc/bumiayuvpn
-  install -m 0600 "$ROOT_DIR/config/bumiayuvpn.env.example" "$ENV_FILE"
-  cat <<MSG
-Configuration template created.
-Edit $ENV_FILE and fill VPN_DOMAIN, ACME_EMAIL, PUBLIC_IP,
-SLOWDNS_HOST, SLOWDNS_NS_HC, BOT_TOKEN, ADMIN_ID and CHANNEL_ID.
-Then rerun ./install.sh.
-MSG
-  exit 0
-fi
+bash "$ROOT_DIR/modules/configure_interactive.sh"
 
 set -a
 # shellcheck disable=SC1090
