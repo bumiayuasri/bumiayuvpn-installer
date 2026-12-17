@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")" && pwd -P)"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$ROOT_DIR/modules/common.sh"
 
 bmy_require_root
@@ -29,11 +29,11 @@ if (( CPU_COUNT >= 2 )); then ok "CPU: $CPU_COUNT vCPU"; else warn "CPU: $CPU_CO
 
 MEM_KIB="$(awk '/MemTotal:/ {print $2}' /proc/meminfo)"
 MEM_GIB="$(awk -v n="$MEM_KIB" 'BEGIN {printf "%.1f", n/1048576}')"
-if (( MEM_KIB >= 1900000 )); then ok "RAM: \${MEM_GIB} GiB"; else warn "RAM: \${MEM_GIB} GiB; 2 GiB or more recommended."; fi
+if (( MEM_KIB >= 1900000 )); then ok "RAM: ${MEM_GIB} GiB"; else warn "RAM: ${MEM_GIB} GiB; 2 GiB or more recommended."; fi
 
 DISK_KIB="$(df -Pk / | awk 'NR==2 {print $4}')"
 DISK_GIB="$(awk -v n="$DISK_KIB" 'BEGIN {printf "%.1f", n/1048576}')"
-if (( DISK_KIB >= 10485760 )); then ok "Free disk: \${DISK_GIB} GiB"; else warn "Free disk: \${DISK_GIB} GiB; at least 10 GiB recommended."; fi
+if (( DISK_KIB >= 10485760 )); then ok "Free disk: ${DISK_GIB} GiB"; else warn "Free disk: ${DISK_GIB} GiB; at least 10 GiB recommended."; fi
 
 printf '\n=== PORT OCCUPANCY (TCP/UDP) ===\n'
 for port in 22 53 80 443 109 111 2082 2095 2053 1080 10001 10002; do
@@ -61,11 +61,11 @@ if [[ -f "$ENV_FILE" ]]; then
   source "$ENV_FILE"
   set +a
   for key in VPN_DOMAIN ACME_EMAIL PUBLIC_IP SLOWDNS_HOST SLOWDNS_NS_HC BOT_TOKEN ADMIN_ID; do
-    value="\${!key:-}"
+    value="${!key:-}"
     if [[ -n "$value" ]]; then ok "$key is configured"; else warn "$key is empty in $ENV_FILE"; fi
   done
   for key in VPN_DOMAIN SLOWDNS_HOST SLOWDNS_NS_HC; do
-    value="\${!key:-}"
+    value="${!key:-}"
     if [[ -n "$value" ]] && ! bmy_valid_domain "$value"; then
       fail "$key is not a valid DNS hostname"
     fi
