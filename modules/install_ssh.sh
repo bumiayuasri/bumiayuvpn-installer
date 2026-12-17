@@ -40,23 +40,49 @@ if ! getent group "$VPN_GROUP" >/dev/null; then
 fi
 
 DEFAULT_FILE="/etc/default/dropbear"
-if [[ -e "$DEFAULT_FILE" ]]; then
-  grep -Fq "# BUMIAYUVPN-MANAGED" "$DEFAULT_FILE" ||
-    bmy_fail "$DEFAULT_FILE exists and is not marked BUMIAYUVPN-managed; refusing to overwrite."
-else
-  cat > "$DEFAULT_FILE" <<EOF
-# BUMIAYUVPN-MANAGED
-NO_START=0
-DROPBEAR_PORT=$DROPBEAR_PORT
-DROPBEAR_EXTRA_ARGS="-w -g"
-DROPBEAR_BANNER=""
-DROPBEAR_RECEIVE_WINDOW=65536
-EOF
+if [[ -e "$DEFAULT_FILE" && ! -f "$DEFAULT_FILE" ]]; then
+  bmy_fail "$DEFAULT_FILE exists but is not a regular file."
 fi
+if [[ -f "$DEFAULT_FILE" && ! -e "$DEFAULT_FILE.bmyvpn.bak" ]]; then
+  cp -a "$DEFAULT_FILE" "$DEFAULT_FILE.bmyvpn.bak"
+fi
+# Debian's package normally creates this file during apt installation. Update
+# only the three Dropbear settings owned by this installer; preserve all other
+# administrator/package settings and retain a one-time backup.
+python3 - "$DEFAULT_FILE" "$DROPBEAR_PORT" <<'PY'
+import pathlib
+import re
+import sys
 
-if ! grep -Eq "^DROPBEAR_PORT=$DROPBEAR_PORT$" "$DEFAULT_FILE"; then
-  bmy_fail "Managed Dropbear config port differs from requested $DROPBEAR_PORT; review before changing it."
-fi
+path = pathlib.Path(sys.argv[1])
+port = sys.argv[2]
+text = path.read_text() if path.exists() else ""
+managed = {
+    "NO_START": "0",
+    "DROPBEAR_PORT": port,
+    "DROPBEAR_EXTRA_ARGS": '"-w -g"',
+}
+lines = text.splitlines()
+out = []
+seen = set()
+for line in lines:
+    match = re.match(r"^\\s*(NO_START|DROPBEAR_PORT|DROPBEAR_EXTRA_ARGS)\\s*=", line)
+    if match:
+        key = match.group(1)
+        if key not in seen:
+            out.append(f"{key}={managed[key]}")
+            seen.add(key)
+        continue
+    out.append(line)
+for key, value in managed.items():
+    if key not in seen:
+        out.append(f"{key}={value}")
+if not any(line.strip() == "# BUMIAYUVPN-MANAGED" for line in out):
+    out.insert(0, "# BUMIAYUVPN-MANAGED")
+path.write_text("\\n".join(out).rstrip() + "\\n")
+PY
+grep -Eq "^DROPBEAR_PORT=$DROPBEAR_PORT$" "$DEFAULT_FILE" ||
+  bmy_fail "Dropbear port configuration did not persist."
 
 install -d -m 0755 /etc/security/limits.d
 LIMIT_FILE="/etc/security/limits.d/99-bmyvpn-vpnusers.conf"
