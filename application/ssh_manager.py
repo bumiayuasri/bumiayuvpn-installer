@@ -16,7 +16,7 @@ PUBLIC_IP = os.getenv("PUBLIC_IP", "")
 SLOWDNS_DOMAIN = os.getenv("SLOWDNS_HOST", "")
 NAMESERVER = os.getenv("SLOWDNS_NS_HC", "")
 PUBLIC_KEY_FILE = Path(os.getenv(
-    "SLOWDNS_PUBLIC_KEY_FILE", "/etc/bumiayuvpn/slowdns/server.pub"
+    "SLOWDNS_PUBLIC_KEY_FILE", "/opt/bumiayuvpn/slowdns/server.pub"
 ))
 SSH_PORT = int(os.getenv("SSH_PORT", "22"))
 DNS_PORT = int(os.getenv("SLOWDNS_DNS_PORT", "53"))
