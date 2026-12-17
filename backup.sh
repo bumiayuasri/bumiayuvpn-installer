@@ -14,7 +14,7 @@ install -d -o root -g root -m 0700 "$BACKUP_DIR"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 chmod 0700 "$TMP"
-# SQLite online backup creates a consistent snapshot while workers are writing.
+# SQLite online backup API provides a consistent snapshot while services run.
 if [[ -f "$DB_FILE" ]]; then
   install -d -m 0700 "$TMP/data"
   sqlite3 "$DB_FILE" ".timeout 30000" ".backup '$TMP/data/bot.db'"
@@ -29,6 +29,6 @@ tar -czf "$ARCHIVE" -C "$TMP" .
 chmod 0600 "$ARCHIVE"
 chown root:root "$ARCHIVE"
 tar -tzf "$ARCHIVE" >/dev/null
-printf "Backup created: %s\\n" "$ARCHIVE"
-printf "Includes consistent SQLite, config, Xray and SlowDNS keys/runtime files when present.\\n"
-printf "WARNING: archive contains secrets; store securely and never commit to Git.\\n"
+printf "Backup created: %s\n" "$ARCHIVE"
+printf "Includes SQLite snapshot, app config, Xray config and SlowDNS runtime/key files when present.\n"
+printf "WARNING: archive contains secrets; store securely and never commit to Git.\n"
