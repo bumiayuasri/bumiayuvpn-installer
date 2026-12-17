@@ -8,17 +8,18 @@ import pathlib, re, shlex, shutil, tempfile, termios
 from datetime import datetime
 import sys
 path=pathlib.Path(sys.argv[1])
-tty=open("/dev/tty","r+",encoding="utf-8")
+tty_in=open("/dev/tty","r",encoding="utf-8")
+tty_out=open("/dev/tty","w",encoding="utf-8")
 def ask(prompt):
-    tty.write(prompt); tty.flush()
-    value=tty.readline()
+    tty_out.write(prompt); tty_out.flush()
+    value=tty_in.readline()
     if value == "":
         raise SystemExit("Interactive terminal unavailable; no changes saved.")
     return value.rstrip("\\r\\n")
 
 def ask_secret(prompt):
     tty.write(prompt); tty.flush()
-    fd=tty.fileno()
+    fd=tty_in.fileno()
     old=termios.tcgetattr(fd)
     new=old.copy()
     new[3] &= ~termios.ECHO
