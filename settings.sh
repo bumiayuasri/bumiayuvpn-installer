@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 [[ "$EUID" -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
-ENV_FILE="\${BUMIAYUVPN_CONFIG_DIR:-/etc/bumiayuvpn}/bumiayuvpn.env"
+ENV_FILE="${BUMIAYUVPN_CONFIG_DIR:-/etc/bumiayuvpn}/bumiayuvpn.env"
 [[ -f "$ENV_FILE" ]] || { echo "Config not found: $ENV_FILE"; exit 1; }
 python3 - "$ENV_FILE" <<'PY'
 import getpass, pathlib, re, shlex, shutil, tempfile
