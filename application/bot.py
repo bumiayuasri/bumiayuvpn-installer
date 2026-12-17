@@ -207,9 +207,9 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
             else:
                 text = (
                     f"BUMIAYUVPN {protocol.upper()}\n\n"
-                    f"Username: <code>{result['username']}</code>\n"
+                    f"Username: <code>{html.escape(str(result['username']))}</code>\n"
                     f"Credential: <code>{html.escape(str(result['credential']))}</code>\n"
-                    f"Expired: <code>{result['expiry']}</code>\n"
+                    f"Expired: <code>{html.escape(str(result['expiry']))}</code>\n"
                     f"Kuota: {html.escape(str(result['quota']))}\n\nCONFIGURATION:\n"
                     + "\n\n".join(f"<code>{html.escape(str(link))}</code>" for link in result["links"])
                 )
@@ -223,7 +223,7 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await q.edit_message_text("Anda belum memiliki akun aktif.")
         else:
             await q.edit_message_text(
-                f"AKUN SAYA\nProtokol: {row['protocol']}\nUsername: {row['username']}\nExpired: {html.escape(str(row['expires_at']))}"
+                f"AKUN SAYA\nProtokol: {html.escape(str(row['protocol']))}\nUsername: {html.escape(str(row['username']))}\nExpired: {html.escape(str(row['expires_at']))}"
             )
     elif action == "guide":
         await q.edit_message_text("PANDUAN\n1. Gabung @vpn_bumiayu.\n2. Verifikasi.\n3. Pilih Buat Akun VPN.\n4. Pilih protokol.")
