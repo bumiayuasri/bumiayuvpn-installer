@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+ROOT_DIR="${BUMIAYUVPN_REPO_DIR:-/root/bumiayuvpn-installer}"
 APP_DIR="${BUMIAYUVPN_APP_DIR:-/opt/bumiayuvpn/application}"
 VENV_PY="${BUMIAYUVPN_VENV_DIR:-/opt/bumiayuvpn/venv}/bin/python"
 ENV_FILE="${BUMIAYUVPN_CONFIG_DIR:-/etc/bumiayuvpn}/bumiayuvpn.env"
