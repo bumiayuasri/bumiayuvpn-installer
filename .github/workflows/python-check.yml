@@ -1,4 +1,4 @@
-name: Python checks
+name: Project checks
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  python:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +16,31 @@ jobs:
           python-version: "3.11"
       - name: Compile Python application
         run: python -m compileall -q application
-      - name: Run database tests
+      - name: Run database and manager tests
         working-directory: application
         run: python -m unittest discover -s ../tests -v
+
+  shell-and-slowdns:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify upstream SlowDNS binary
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          EXPECTED="4a455c89e219cc7d045beaf425f3870a023056bbe593aeb9be55f2f2948f98b7"
+          ACTUAL="$(sha256sum assets/slowdns | awk '{print $1}')"
+          [[ "$ACTUAL" == "$EXPECTED" ]]
+          file assets/slowdns | grep -q 'ELF 64-bit.*x86-64'
+      - name: Check shell syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          while IFS= read -r -d '' file; do
+            bash -n "$file"
+          done < <(find . -type f -name '*.sh' -not -path './.git/*' -print0)
+      - name: Verify required SlowDNS vendor files
+        run: |
+          test -s vendor/slowdns/install.sh
+          test -s vendor/slowdns/README.md
+          test -s modules/install_slowdns.sh
