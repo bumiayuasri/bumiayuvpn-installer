@@ -92,7 +92,7 @@ while true; do
  11. View online accounts
   0. Exit
 MENU
-  read -r -p "Select menu [0-9]: " choice
+  read -r -p "Select menu [0-11]: " choice
   case "$choice" in
     1) echo "Hostname: $(hostname)"; . /etc/os-release; echo "OS: $PRETTY_NAME"; uptime -p; hostname -I || true; echo; service_status; systemctl --failed --no-pager || true; pause ;;
     2) account_list || true; pause ;;
