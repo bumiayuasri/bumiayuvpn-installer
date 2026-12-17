@@ -43,6 +43,11 @@ class RuntimePathIntegrationTests(unittest.TestCase):
         self.assertIn("INSTALL-BUMIAYUVPN", installer)
         self.assertIn('systemctl enable --now bmyvpn-bot.service', installer)
 
+    def test_slowdns_binds_configured_public_ipv4_not_wildcard(self):
+        script = (ROOT / "modules/install_slowdns.sh").read_text()
+        self.assertIn(': "${PUBLIC_IP:?Set PUBLIC_IP to the VPS public IPv4 address}"', script)
+        self.assertIn('printf \'%s\\n53\\n%s\\n%s\\n\' "$PUBLIC_IP" "$SLOWDNS_NS_HC" "$SLOWDNS_UPSTREAM" |', script)
+
 
 if __name__ == "__main__":
     unittest.main()
