@@ -8,6 +8,13 @@ import getpass, pathlib, re, shlex, shutil, tempfile
 from datetime import datetime
 import sys
 path=pathlib.Path(sys.argv[1])
+tty=open("/dev/tty","r+",encoding="utf-8")
+def ask(prompt):
+    tty.write(prompt); tty.flush()
+    value=tty.readline()
+    if value == "":
+        raise SystemExit("Interactive terminal unavailable; no changes saved.")
+    return value.rstrip("\\r\\n")
 keys=("VPN_DOMAIN","CHANNEL_ID","BOT_TOKEN","ADMIN_ID")
 current={}
 for line in path.read_text().splitlines():
@@ -22,7 +29,7 @@ for k in keys:
     print(f"  {k}: " + ("(configured; hidden)" if k=="BOT_TOKEN" and v else (v or "(empty)")))
 values={}
 for k in keys:
-    v=getpass.getpass("New BOT_TOKEN (blank keeps current): ") if k=="BOT_TOKEN" else input(f"New {k} (blank keeps current): ")
+    v=getpass.getpass("New BOT_TOKEN (blank keeps current): ", stream=tty) if k=="BOT_TOKEN" else ask(f"New {k} (blank keeps current): ")
     values[k]=v.strip() or current.get(k,"")
 domain=values["VPN_DOMAIN"]
 if not re.fullmatch(r"(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*",domain):
