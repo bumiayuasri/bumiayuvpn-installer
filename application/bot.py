@@ -1,6 +1,7 @@
 import os
 import logging
 import asyncio
+import html
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -113,7 +114,7 @@ async def reset_input(update: Update, context: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton("BATAL", callback_data="admin_reset_no")]
     ])
     await update.effective_message.reply_text(
-        f"Konfirmasi hapus akun {row['username']} ({row['protocol']}) milik Telegram ID {target}?",
+        f"Konfirmasi hapus akun {html.escape(str(row['username']))} ({html.escape(str(row['protocol']))}) milik Telegram ID {target}?",
         reply_markup=keyboard
     )
 
@@ -183,7 +184,10 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not ENABLE_CREATE:
             await q.edit_message_text("Pembuatan akun sedang dinonaktifkan administrator.")
             return
-        protocol = action.split(":", 1)[1]
+        protocol = action.split(":", 1)[1].lower()
+        if protocol not in account_manager.ALL_PROTOCOLS:
+            await q.edit_message_text("Protokol tidak dikenal.")
+            return
         await q.edit_message_text("Permintaan diproses. Mohon tunggu.")
         try:
             result = await asyncio.to_thread(account_manager.create_account, user.id, protocol)
@@ -191,23 +195,23 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 info = result["slowdns"] or {}
                 text = (
                     "BUMIAYUVPN SSH + SLOWDNS\n\n"
-                    f"Username: <code>{result['username']}</code>\n"
-                    f"Password: <code>{result['password']}</code>\n"
-                    f"Server: <code>{info.get('ssh_host','')}</code>\n"
-                    f"SSH Port: <code>{info.get('ssh_port','')}</code>\n"
-                    f"Host: <code>{info.get('slowdns_domain','')}</code>\n"
-                    f"NS HC: <code>{info.get('nameserver','')}</code>\n"
-                    f"Public Key: <code>{info.get('public_key','')}</code>\n"
-                    f"Expired: <code>{result['expiry']}</code>\nKuota: Unlimited"
+                    f"Username: <code>{html.escape(str(result['username']))}</code>\n"
+                    f"Password: <code>{html.escape(str(result['password']))}</code>\n"
+                    f"Server: <code>{html.escape(str(info.get('ssh_host','')))}</code>\n"
+                    f"SSH Port: <code>{html.escape(str(info.get('ssh_port','')))}</code>\n"
+                    f"Host: <code>{html.escape(str(info.get('slowdns_domain','')))}</code>\n"
+                    f"NS HC: <code>{html.escape(str(info.get('nameserver','')))}</code>\n"
+                    f"Public Key: <code>{html.escape(str(info.get('public_key','')))}</code>\n"
+                    f"Expired: <code>{html.escape(str(result['expiry']))}</code>\nKuota: Unlimited"
                 )
             else:
                 text = (
                     f"BUMIAYUVPN {protocol.upper()}\n\n"
                     f"Username: <code>{result['username']}</code>\n"
-                    f"Credential: <code>{result['credential']}</code>\n"
+                    f"Credential: <code>{html.escape(str(result['credential']))}</code>\n"
                     f"Expired: <code>{result['expiry']}</code>\n"
-                    f"Kuota: {result['quota']}\n\nCONFIGURATION:\n"
-                    + "\n\n".join(f"<code>{link}</code>" for link in result["links"])
+                    f"Kuota: {html.escape(str(result['quota']))}\n\nCONFIGURATION:\n"
+                    + "\n\n".join(f"<code>{html.escape(str(link))}</code>" for link in result["links"])
                 )
             await q.message.reply_text(text, parse_mode="HTML")
         except Exception as exc:
@@ -219,7 +223,7 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await q.edit_message_text("Anda belum memiliki akun aktif.")
         else:
             await q.edit_message_text(
-                f"AKUN SAYA\nProtokol: {row['protocol']}\nUsername: {row['username']}\nExpired: {row['expires_at']}"
+                f"AKUN SAYA\nProtokol: {row['protocol']}\nUsername: {row['username']}\nExpired: {html.escape(str(row['expires_at']))}"
             )
     elif action == "guide":
         await q.edit_message_text("PANDUAN\n1. Gabung @vpn_bumiayu.\n2. Verifikasi.\n3. Pilih Buat Akun VPN.\n4. Pilih protokol.")
