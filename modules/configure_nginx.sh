@@ -14,9 +14,20 @@ ENABLED="/etc/nginx/sites-enabled/bumiayuvpn"
 WEBROOT="/var/www/letsencrypt"
 install -d -m 0755 "$WEBROOT/.well-known/acme-challenge"
 
+# Do not replace an Nginx site managed by another application.
+if [[ -e "$SITE" || -L "$SITE" ]]; then
+  [[ -f "$SITE" && ! -L "$SITE" ]] || bmy_fail "Existing site path is not a regular file."
+  grep -Fq "# BUMIAYUVPN-MANAGED" "$SITE" || bmy_fail "Unmanaged Nginx site exists; refusing to overwrite."
+fi
+if [[ -e "$ENABLED" || -L "$ENABLED" ]]; then
+  [[ -L "$ENABLED" ]] || bmy_fail "Existing enabled site path is not a symlink."
+  [[ "$(readlink -f "$ENABLED")" == "$SITE" ]] || bmy_fail "Existing Nginx symlink points elsewhere."
+fi
+
 # Start with HTTP-only ACME challenge routing; do not reference a certificate
 # before Certbot has created it.
 cat > "$SITE" <<EOF
+# BUMIAYUVPN-MANAGED
 server {
     listen 80;
     listen [::]:80;
@@ -30,7 +41,9 @@ server {
     location / { return 404; }
 }
 EOF
-ln -sfn "$SITE" "$ENABLED"
+if [[ ! -e "$ENABLED" && ! -L "$ENABLED" ]]; then
+  ln -s "$SITE" "$ENABLED"
+fi
 nginx -t
 systemctl enable --now nginx
 systemctl reload nginx
@@ -48,6 +61,7 @@ TEMPLATE="$ROOT_DIR/config/nginx-xray.conf.template"
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
 sed "s/__VPN_DOMAIN__/$VPN_DOMAIN/g" "$TEMPLATE" > "$TMP"
+sed -i '1i# BUMIAYUVPN-MANAGED' "$TMP"
 install -m 0644 "$TMP" "$SITE"
 nginx -t
 systemctl reload nginx
