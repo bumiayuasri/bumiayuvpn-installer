@@ -14,6 +14,7 @@ trap 'rm -rf "$TMP"' EXIT
 [[ -d "$DATA_DIR" ]] && cp -a "$DATA_DIR" "$TMP/data"
 [[ -d "$CONFIG_DIR" ]] && cp -a "$CONFIG_DIR" "$TMP/config"
 [[ -d /etc/xray ]] && cp -a /etc/xray "$TMP/xray"
+[[ -d /opt/bumiayuvpn/slowdns ]] && cp -a /opt/bumiayuvpn/slowdns "$TMP/slowdns"
 tar -czf "$BACKUP_DIR/bumiayuvpn-$STAMP.tar.gz" -C "$TMP" .
 chmod 0600 "$BACKUP_DIR/bumiayuvpn-$STAMP.tar.gz"
 printf 'Backup created: %s\n' "$BACKUP_DIR/bumiayuvpn-$STAMP.tar.gz"
