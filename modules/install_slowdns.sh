@@ -21,11 +21,22 @@ ACTUAL_SHA256="$(sha256sum "$SOURCE_BINARY" | awk '{print $1}')"
 [[ "$ACTUAL_SHA256" == "$EXPECTED_SHA256" ]] || bmy_fail "SlowDNS binary checksum mismatch."
 
 : "${SLOWDNS_HOST:?Set SLOWDNS_HOST (account display host)}"
+: "${PUBLIC_IP:?Set PUBLIC_IP to the VPS public IPv4 address}"
 : "${SLOWDNS_NS_HC:?Set SLOWDNS_NS_HC (HTTP Custom SlowDNS domain)}"
 : "${SLOWDNS_DNS_PORT:=53}"
 : "${SLOWDNS_UPSTREAM:=127.0.0.1:22}"
 
 bmy_valid_domain "$SLOWDNS_HOST" || bmy_fail "Invalid SLOWDNS_HOST."
+python3 - "$PUBLIC_IP" <<'PY'
+import ipaddress
+import sys
+try:
+    address = ipaddress.ip_address(sys.argv[1])
+except ValueError:
+    raise SystemExit("PUBLIC_IP must be a valid IP address")
+if address.version != 4 or address.is_loopback or address.is_link_local:
+    raise SystemExit("PUBLIC_IP must be a public IPv4 address")
+PY
 bmy_valid_domain "$SLOWDNS_NS_HC" || bmy_fail "Invalid SLOWDNS_NS_HC."
 [[ "$SLOWDNS_DNS_PORT" == "53" ]] || bmy_fail "The reviewed upstream integration currently supports direct UDP 53 only."
 [[ "$SLOWDNS_UPSTREAM" =~ ^(127\.0\.0\.1|localhost):[0-9]{1,5}$ ]] || bmy_fail "SLOWDNS_UPSTREAM must point to local SSH."
