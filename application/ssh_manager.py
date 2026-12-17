@@ -22,6 +22,18 @@ SSH_PORT = int(os.getenv("SSH_PORT", "22"))
 DNS_PORT = int(os.getenv("SLOWDNS_DNS_PORT", "53"))
 
 
+class ProvisioningUncertainError(RuntimeError):
+    """SSH account may still exist after a failed provisioning rollback."""
+
+
+def account_exists(username):
+    result = subprocess.run(
+        ["id", username], stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, check=False
+    )
+    return result.returncode == 0
+
+
 def command(args, *, input_text=None):
     result = subprocess.run(
         args, input=input_text, capture_output=True, text=True,
@@ -78,13 +90,20 @@ def create_account(days=7, username=None):
         public_key = PUBLIC_KEY_FILE.read_text().strip()
         if not public_key:
             raise RuntimeError("SlowDNS public key is empty")
-    except Exception:
+    except Exception as original_error:
         if created:
             subprocess.run(["pkill", "-KILL", "-u", username],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            check=False)
-            subprocess.run(["userdel", username], capture_output=True,
-                           text=True, check=False)
+            cleanup = subprocess.run(
+                ["userdel", username], capture_output=True,
+                text=True, check=False
+            )
+            if cleanup.returncode != 0 or account_exists(username):
+                detail = cleanup.stderr.strip() or cleanup.stdout.strip() or "user still exists"
+                raise ProvisioningUncertainError(
+                    f"SSH account {username} could not be fully rolled back: {detail}"
+                ) from original_error
         raise
 
     return {
@@ -120,6 +139,8 @@ def delete_account(username):
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False
     )
     command(["userdel", username])
+    if account_exists(username):
+        raise RuntimeError(f"SSH account {username} still exists after userdel")
     return True
 
 
