@@ -19,7 +19,7 @@ class NginxXrayIntegrationTests(unittest.TestCase):
             "/ss-ws": {"30301", "30300"},
         }
         blocks = re.findall(
-            r"location\\s+(\\S+)\\s*\\{([^}]*)\\}",
+            r"location\s+(\S+)\s*\{([^}]*)\}",
             self.nginx,
             flags=re.DOTALL,
         )
@@ -29,13 +29,13 @@ class NginxXrayIntegrationTests(unittest.TestCase):
                 for location, body in blocks:
                     if location == path:
                         actual.update(
-                            re.findall(r"proxy_pass http://127\\.0\\.0\\.1:(\\d+);", body)
+                            re.findall(r"proxy_pass http://127\.0\.0\.1:(\d+);", body)
                         )
                 self.assertEqual(actual, ports)
 
     def test_grpc_routes_match_xray_inbound_ports(self):
         expected = {"31234", "24456", "33456", "30310"}
-        actual = set(re.findall(r"grpc_pass grpc://127\\.0\\.0\\.1:(\\d+);", self.nginx))
+        actual = set(re.findall(r"grpc_pass grpc://127\.0\.0\.1:(\d+);", self.nginx))
         self.assertEqual(actual, expected)
 
     def test_xray_inbounds_bind_only_loopback(self):
