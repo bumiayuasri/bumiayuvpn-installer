@@ -1,63 +1,73 @@
 # BUMIAYUVPN Standalone Installer
 
-Independent VPN account-management platform for **Debian 12 amd64**, with no dependency on ZNANDEV or another third-party VPN autoscript.
+Independent VPN account-management platform for **Debian 12 amd64**, without ZNANDEV or another third-party VPN autoscript.
 
 > **Development status: NOT PRODUCTION-READY.**
 >
-> The installer currently performs platform and file-manifest checks, creates a local configuration template, and deliberately stops before provisioning services because the standalone SlowDNS server package and full integration are not yet available in the repository.
+> The verified HC-only SlowDNS binary and original upstream installer are now included and checked by CI. The top-level installer remains deliberately fail-closed while cross-service provisioning, Xray/SSH account lifecycle, firewall policy, and backup/restore integration are reviewed. No production installation is claimed.
 
 ## Intended capabilities
 
-- SSH and SlowDNS account lifecycle (SSH user shell and login restrictions still require final security review)
+- SSH + HC SlowDNS account lifecycle
 - Xray Core: VLESS, VMess, Trojan, Shadowsocks
 - Nginx reverse proxy and Let's Encrypt TLS
 - Telegram bot and administrator panel
-- Shared SQLite account database for Telegram and terminal management
+- Shared SQLite account database
 - Maximum 100 active/reserved accounts
 - Maximum 7-day free-account lifetime
-- SSH + SlowDNS traffic unlimited
-- Xray quota target: 10 GiB per account
-- Automatic expiry and Xray recovery
-- Online-member terminal view
+- SSH + SlowDNS traffic unlimited; Xray quota target 10 GiB/account
+- Automatic expiry, recovery, online monitoring
 - Backup, restore, update, and uninstall utilities
 
-## Current repository contents
+## Repository layout
 
-- `application/`: bot, database, account manager, SSH/Xray managers, quota, expiry, recovery and online-monitor modules
-- `config/`: environment example and Nginx reverse-proxy template
-- `modules/`: Debian dependency, SSH, Xray, Nginx, certificate and Python-runtime setup scripts
-- `services/`: systemd service templates
-- `tests/`: SQLite lifecycle tests
-- `install.sh`: guarded orchestrator; it does not yet provision a production VPN server
-- `backup.sh`, `restore.sh`, `update.sh`, `uninstall.sh`: helper scripts under continued review
+- `assets/slowdns`: verified HC-only Linux AMD64 executable.
+- `vendor/slowdns/`: original upstream installer and README.
+- `application/`: Telegram bot, database, account manager, SSH/Xray managers, quota, expiry, recovery and online-monitor modules.
+- `config/`: environment example and Nginx template.
+- `modules/`: Debian, SSH, Xray, Nginx, SlowDNS and application setup scripts.
+- `services/`: systemd unit templates.
+- `tests/`: Python lifecycle tests.
+- `install.sh`: guarded top-level installer.
+- `backup.sh`, `restore.sh`, `update.sh`, `uninstall.sh`: helper scripts under continued review.
 
-## SlowDNS blocker
+## SlowDNS HC source integrity
 
-The existing VPS used a SlowDNS daemon and key layout provided by an earlier autoscript. The user-supplied HC-only SlowDNS Linux AMD64 archive has now been inspected. Its installer creates a systemd service, generates a private/public key pair, supports record types TXT/NULL/ST/FT/RX/VX, and forwards to a local SSH upstream. The shell installer and integration wrapper are now in the repository. However, the binary itself is not yet committed at `assets/slowdns`, so the module and top-level installer intentionally stop before installing.
+The original user-supplied binary is committed at `assets/slowdns` and CI checks its SHA-256 and ELF architecture.
 
-Do not substitute an arbitrary DNS-tunneling binary: protocol and key compatibility with the user's SlowDNS client must be preserved. The standalone SlowDNS installer remains a safe-stop placeholder until the exact archive or its upstream project/release URL is supplied and reviewed.
+Expected SHA-256:
 
-## Important safety rules
+```
+4a455c89e219cc7d045beaf425f3870a023056bbe593aeb9be55f2f2948f98b7
+```
 
-1. Telegram and terminal tools must use the same database and account manager.
-2. Never free an account slot until server-side access has been successfully revoked.
-3. Public account creation stays disabled by default.
-4. Never commit tokens, passwords, customer databases, UUID inventories, private keys, or certificate credentials.
-5. The installer must detect conflicts before changing SSH, Xray, Nginx, or firewall configuration.
-6. A failed or incomplete install must stop without opening all firewall ports or weakening SSH security.
+The original upstream installer is preserved without modification at `vendor/slowdns/install.sh`. The project wrapper stages these files under `/opt/bumiayuvpn/slowdns` and delegates server provisioning to the upstream installer. This retains its IPv4/IPv6 address detection, UDP conflict checks, key-pair generation, systemd service, scoped UDP 53 NOTRACK rules, stop-time cleanup, and listener verification.
 
-## Installation status
+The wrapper currently requires direct UDP 53 and a local SSH upstream. Firewall allow rules, provider firewall configuration, and DNS delegation remain operator tasks.
 
-The current `install.sh` is a development orchestrator and is **not a working one-command production installer**. It checks required release files and validates local configuration, but intentionally stops before provisioning. The standalone SlowDNS binary is present in the model's working archive, but has not yet been committed as `assets/slowdns` in this repository. The generated service command and client interoperability also require verification before release.
+## Configuration and security
+
+- Copy `config/bumiayuvpn.env.example` to `/etc/bumiayuvpn/bumiayuvpn.env` and set mode 0600.
+- Supply domains, public IP, Telegram token, administrator ID and group/channel ID locally.
+- Never commit tokens, passwords, databases, customer credentials, private keys, or certificate material.
+- Public account creation remains disabled by default.
+- Never release account capacity until server-side access has been successfully revoked.
+- Detect existing SSH/Xray/Nginx/firewall conflicts before changing host configuration.
+
+## Validation status
+
+GitHub Actions verifies Python compilation and tests, shell syntax, required SlowDNS source files, AMD64 ELF format, and the exact binary checksum. These checks do not replace a clean Debian 12 integration test.
+
+The top-level installer deliberately stops before provisioning until the full service orchestration and account lifecycle integration pass review. Do not run it on a production VPS.
 
 ## Requirements
 
 - Debian 12 amd64
 - Root access
-- Domain DNS pointing to the VPS
-- Telegram bot token and administrator ID supplied locally
-- Public connectivity for selected services
+- DNS records pointing to the VPS
+- Telegram bot token and administrator ID configured locally
+- Public connectivity for the selected service ports
 
 ## License
 
-No license has been selected yet. Until a license is added, all rights are reserved by the copyright holder.
+No license has been selected. All rights reserved by the copyright holder.
