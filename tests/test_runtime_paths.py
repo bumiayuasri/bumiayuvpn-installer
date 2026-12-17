@@ -34,7 +34,7 @@ class RuntimePathIntegrationTests(unittest.TestCase):
         generator = (ROOT / "modules/generate_xray_config.py").read_text()
         manager = (ROOT / "application/xray_manager.py").read_text()
         self.assertIn("XRAY_API=127.0.0.1:10085", env)
-        self.assertIn('XRAY_API_PORT = int(os.getenv("XRAY_API_PORT", "10085"))', generator)
+        self.assertIn('API_PORT = int(os.getenv("XRAY_API_PORT", "10085"))', generator)
         self.assertIn('API = os.getenv("XRAY_API", "127.0.0.1:10085")', manager)
 
     def test_installer_keeps_account_creation_disabled_during_beta(self):
