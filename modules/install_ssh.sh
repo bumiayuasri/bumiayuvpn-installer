@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd -P)"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/modules/common.sh"
 bmy_require_root
 bmy_require_debian12
 bmy_require_command ss
 export DEBIAN_FRONTEND=noninteractive
 
-SSH_PORT="\${SSH_PORT:-22}"
-DROPBEAR_PORT="\${DROPBEAR_PORT:-109}"
-VPN_GROUP="\${VPN_GROUP:-vpnusers}"
+SSH_PORT="${SSH_PORT:-22}"
+DROPBEAR_PORT="${DROPBEAR_PORT:-109}"
+VPN_GROUP="${VPN_GROUP:-vpnusers}"
 
 [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]] && ((SSH_PORT >= 1 && SSH_PORT <= 65535)) ||
   bmy_fail "SSH_PORT is invalid."
@@ -20,8 +20,8 @@ VPN_GROUP="\${VPN_GROUP:-vpnusers}"
 # Preserve the current administrative SSH daemon. Do not alter sshd_config.
 if systemctl is-active --quiet ssh.service || systemctl is-active --quiet sshd.service; then
   CURRENT_SSH_PORTS="$(ss -H -lntp | awk '/sshd/ {print $4}' || true)"
-  if [[ -n "$CURRENT_SSH_PORTS" ]] && ! grep -Eq "(:|\])\${SSH_PORT}$" <<<"$CURRENT_SSH_PORTS"; then
-    bmy_fail "Existing sshd does not appear to listen on configured SSH_PORT=\${SSH_PORT}; refusing to continue."
+  if [[ -n "$CURRENT_SSH_PORTS" ]] && ! grep -Eq "(:|\])${SSH_PORT}$" <<<"$CURRENT_SSH_PORTS"; then
+    bmy_fail "Existing sshd does not appear to listen on configured SSH_PORT=${SSH_PORT}; refusing to continue."
   fi
 fi
 
