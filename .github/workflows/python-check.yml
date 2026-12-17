@@ -44,6 +44,15 @@ jobs:
           test -s vendor/slowdns/install.sh
           test -s vendor/slowdns/README.md
           test -s modules/install_slowdns.sh
+      - name: Verify read-only preflight behavior and required probes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          grep -q 'BUMIAYUVPN VPS PREFLIGHT (READ-ONLY)' preflight.sh
+          grep -q 'dpkg --print-architecture' preflight.sh
+          grep -q 'ss -H -lnt' preflight.sh
+          grep -q 'ss -H -lnu' preflight.sh
+          grep -q 'does not install packages, edit files, open ports, or start services' preflight.sh
       - name: Verify systemd unit syntax
         shell: bash
         run: |
