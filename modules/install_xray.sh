@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd -P)"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/modules/common.sh"
 bmy_require_root
 bmy_require_debian12
@@ -8,7 +8,7 @@ bmy_require_command curl
 bmy_require_command jq
 bmy_require_command unzip
 
-VERSION="\${XRAY_VERSION:-}"
+VERSION="${XRAY_VERSION:-}"
 if [[ -z "$VERSION" ]]; then
   VERSION="$(curl -fsSL https://api.github.com/repos/XTLS/Xray-core/releases/latest | jq -r '.tag_name')"
 fi
