@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd -P)"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/modules/common.sh"
 bmy_require_root
 bmy_require_debian12
@@ -8,9 +8,9 @@ bmy_require_command ss
 bmy_require_command sshd
 export DEBIAN_FRONTEND=noninteractive
 
-SSH_PORT="\${SSH_PORT:-22}"
-DROPBEAR_PORT="\${DROPBEAR_PORT:-109}"
-VPN_GROUP="\${VPN_GROUP:-vpnusers}"
+SSH_PORT="${SSH_PORT:-22}"
+DROPBEAR_PORT="${DROPBEAR_PORT:-109}"
+VPN_GROUP="${VPN_GROUP:-vpnusers}"
 
 [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]] && ((SSH_PORT >= 1 && SSH_PORT <= 65535)) ||
   bmy_fail "SSH_PORT is invalid."
@@ -21,15 +21,15 @@ VPN_GROUP="\${VPN_GROUP:-vpnusers}"
 # Do not disturb an existing SSH daemon or its configuration.
 if systemctl is-active --quiet ssh.service || systemctl is-active --quiet sshd.service; then
   CURRENT_SSH_PORTS="$(ss -H -lntp | awk '/sshd/ {print $4}' || true)"
-  if [[ -n "$CURRENT_SSH_PORTS" ]] && ! grep -Eq "(:|\])\${SSH_PORT}$" <<<"$CURRENT_SSH_PORTS"; then
-    bmy_fail "Existing sshd does not appear to listen on configured SSH_PORT=\${SSH_PORT}. Review manually."
+  if [[ -n "$CURRENT_SSH_PORTS" ]] && ! grep -Eq "(:|\])${SSH_PORT}$" <<<"$CURRENT_SSH_PORTS"; then
+    bmy_fail "Existing sshd does not appear to listen on configured SSH_PORT=${SSH_PORT}. Review manually."
   fi
 fi
 
 # Dropbear must never take over port 22. Refuse if the requested port is held
-# by another process, and preserve any pre-existing unmanaged config.
+# by another process, and preserve package/admin settings not owned by us.
 if ss -H -lnt "( sport = :$DROPBEAR_PORT )" | grep -q .; then
-  bmy_fail "DROPBEAR_PORT=\${DROPBEAR_PORT} is already occupied; no listener was changed."
+  bmy_fail "DROPBEAR_PORT=$DROPBEAR_PORT is already occupied; no listener was changed."
 fi
 
 apt-get update
@@ -46,9 +46,7 @@ fi
 if [[ -f "$DEFAULT_FILE" && ! -e "$DEFAULT_FILE.bmyvpn.bak" ]]; then
   cp -a "$DEFAULT_FILE" "$DEFAULT_FILE.bmyvpn.bak"
 fi
-# Debian's package normally creates this file during apt installation. Update
-# only the three Dropbear settings owned by this installer; preserve all other
-# administrator/package settings and retain a one-time backup.
+
 python3 - "$DEFAULT_FILE" "$DROPBEAR_PORT" <<'PY'
 import pathlib
 import re
@@ -66,7 +64,7 @@ lines = text.splitlines()
 out = []
 seen = set()
 for line in lines:
-    match = re.match(r"^\\s*(NO_START|DROPBEAR_PORT|DROPBEAR_EXTRA_ARGS)\\s*=", line)
+    match = re.match(r"^\s*(NO_START|DROPBEAR_PORT|DROPBEAR_EXTRA_ARGS)\s*=", line)
     if match:
         key = match.group(1)
         if key not in seen:
@@ -79,8 +77,9 @@ for key, value in managed.items():
         out.append(f"{key}={value}")
 if not any(line.strip() == "# BUMIAYUVPN-MANAGED" for line in out):
     out.insert(0, "# BUMIAYUVPN-MANAGED")
-path.write_text("\\n".join(out).rstrip() + "\\n")
+path.write_text("\n".join(out).rstrip() + "\n")
 PY
+
 grep -Eq "^DROPBEAR_PORT=$DROPBEAR_PORT$" "$DEFAULT_FILE" ||
   bmy_fail "Dropbear port configuration did not persist."
 
