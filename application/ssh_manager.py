@@ -69,12 +69,12 @@ def create_account(days=7, username=None):
         raise ValueError("Masa aktif SSH harus 1 sampai 7 hari")
     check_ready()
 
-    username = username or generate_username()
-    while subprocess.run(
-        ["id", username], stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL, check=False
-    ).returncode == 0:
+    if username is None:
         username = generate_username()
+    if not username.startswith("bmy") or not username[3:].isdigit():
+        raise ValueError("Username akun harus berformat bmy diikuti angka")
+    if account_exists(username):
+        raise ValueError(f"Username {username} sudah digunakan")
 
     password = generate_password()
     expiry = date.today() + timedelta(days=days)
