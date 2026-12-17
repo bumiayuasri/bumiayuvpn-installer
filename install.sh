@@ -21,8 +21,9 @@ required=(
   modules/configure_nginx.sh
   modules/install_ssh.sh
   modules/install_slowdns.sh
-  modules/slowdns-upstream-install.sh
   assets/slowdns
+  vendor/slowdns/install.sh
+  vendor/slowdns/README.md
   modules/install_telegram.sh
   modules/generate_xray_config.py
   config/nginx-xray.conf.template
@@ -81,6 +82,6 @@ bmy_valid_domain "$VPN_DOMAIN" || bmy_fail "VPN_DOMAIN invalid."
 bmy_valid_domain "$SLOWDNS_HOST" || bmy_fail "SLOWDNS_HOST invalid."
 bmy_valid_domain "$SLOWDNS_NS_HC" || bmy_fail "SLOWDNS_NS_HC invalid."
 
-# Fail closed until the bundled SlowDNS implementation is selected, pinned,
-# and packaged. This prevents a partial install from enabling public accounts.
-bmy_fail "SlowDNS standalone module is not yet implemented. No services, firewall, or SSH settings were changed. Do not enable account creation."
+# Keep production installation locked until full cross-service orchestration,
+# account lifecycle integration, and release review are complete.
+bmy_fail "Release validation is incomplete. No services, firewall, or SSH settings were changed. Do not enable account creation."
