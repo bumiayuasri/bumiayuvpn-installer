@@ -66,7 +66,13 @@ fi
 if [[ -s "$INSTALL_DIR/slowdns.env" ]]; then
   bash "$INSTALL_DIR/install.sh" install
 else
-  printf 'auto\n53\n%s\n%s\n' "$SLOWDNS_NS_HC" "$SLOWDNS_UPSTREAM" |
+  # Bind to the primary interface address, not wildcard UDP :53. This avoids
+  # colliding with systemd-resolved loopback stub listeners and works behind NAT.
+  LISTEN_IP="$(ip -4 route get 1.1.1.1 | awk '
+    { for (i=1; i<=NF; i++) if ($i=="src") { print $(i+1); exit } }
+  ')"
+  [[ -n "$LISTEN_IP" ]] || bmy_fail "Could not determine VPS interface IPv4 address."
+  printf '%s\n53\n%s\n%s\n' "$LISTEN_IP" "$SLOWDNS_NS_HC" "$SLOWDNS_UPSTREAM" |
     bash "$INSTALL_DIR/install.sh" install
 fi
 
